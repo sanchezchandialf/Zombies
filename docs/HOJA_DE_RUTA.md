@@ -9,10 +9,16 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
 ---
 
 ## H1 · Calidad visual cerrada
-- [ ] 1.1 Ronda ciega 2: fotos con el bot disparando y un solo revisor para las seis eras 🟢
-- [ ] 1.2 Verificar en foto lo pendiente: granada, farolas y los vehículos no revisados (caballo, autoblindado, blindado, aerodeslizador) 🟢
+- [x] 1.1 Ronda ciega 2: fotos con el bot disparando y un solo revisor para las seis eras 🟢
+- [x] 1.2 Verificar en foto lo pendiente: granada, farolas y los vehículos no revisados (caballo, autoblindado, blindado, aerodeslizador) 🟢
 - [ ] 1.3 Banco de regresión visual: una foto de referencia por era y aviso automático si algo empeora 🟡
-- [ ] 1.4 Corregir lo que salga de 1.1 y 1.2 🟡
+- [ ] 1.4 Corregir lo que salió de 1.1 y 1.2 (ronda 2: ganamos 6/6, media 5,8 contra 2; ninguna es AAA):
+  - [ ] a. Horda visible en pantalla: la acción ocurre fuera del encuadre (cámara, aparición más cerca o fotos tomadas en plena presión) 🟡
+  - [ ] b. Hueco de los tejados: fundido suave en lugar del tramado ruidoso 🟢
+  - [ ] c. Suelos más ricos y con más contraste: chapa de 2050, asfalto de 2000, barro de 1900 🟡
+  - [ ] d. Limpieza de efectos: cubitos rojos de los trozos de sangre, papelitos grises, nubes de gas planas y opacas 🟢
+  - [ ] e. Farolas: charco de luz visible de noche 🟢
+  - [ ] f. Ver en foto los vehículos que faltan: caballo, autoblindado, blindado y aerodeslizador 🟢
 
 ## H2 · Sensación de juego (que se sienta bien al jugar)
 - [ ] 2.1 Revisión de controles: teclado y ratón, mando, apuntado, esquiva 🟡
