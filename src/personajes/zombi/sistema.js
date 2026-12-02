@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { crearRng } from '../../nucleo/util.js';
 import { Granja, OJOS } from './granja.js';
+import { Blobs } from './blobs.js';
 import { crearModeloZombi } from './cuerpo.js';
 import { NJ } from './matematica.js';
 import { animarVivo, construirJoints, DUR_ACCION } from './animacion.js';
@@ -59,9 +60,9 @@ class VisualZombi {
 
 export function crearVisualesZombis(juego) {
   const sis = { juego, rng: crearRng(20240611), items: [], restos: [], jefes: [], cadaveres: [], maxCadaveres: 56, maxRestos: 110, t: 0 };
-  let granja = null;
+  let granja = null, blobs = null;
   const frustum = new THREE.Frustum(), mat = new THREE.Matrix4(), esf = new THREE.Sphere();
-  const asegurar = () => { if (!granja && juego.render?.escena) granja = sis.granja = new Granja(juego.render.escena); return granja; };
+  const asegurar = () => { if (!granja && juego.render?.escena) { granja = sis.granja = new Granja(juego.render.escena); blobs = new Blobs(juego.render.escena); } return granja; };
   const calidad = () => juego.opciones?.calidad;
 
   function crear(claseId, eraIdx, opciones) {
@@ -90,7 +91,7 @@ export function crearVisualesZombis(juego) {
     if (cam) { cam.updateMatrixWorld?.(); mat.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(mat); cx = cam.position.x; cz = cam.position.z; }
     const items = sis.items;
     const masa = items.length > 190;
-    granja.inicio();
+    granja.inicio(); blobs.inicio();
     for (let n = 0; n < items.length; n++) {
       const it = items[n];
       if (!it.listo && it.vivo) continue;
@@ -115,6 +116,7 @@ export function crearVisualesZombis(juego) {
         if (!it.dentro) continue;
         it.nivel = (masa || dx * dx + dz * dz > 45 * 45) ? 1 : 0;
         construirJoints(it, it.W);
+        blobs.anadir(it.x, it.z, 1.5 * (it.d?.W ?? 1) + 0.35);
       } else {
         const ok = actualizarMuerto(sis, it, dt);
         if (!ok) { it.liberar(); n--; continue; }
@@ -130,7 +132,7 @@ export function crearVisualesZombis(juego) {
       if (!actualizarResto(sis, r, dt)) { sis.restos.splice(n, 1); n--; continue; }
       granja.escribir(r.modelo, r.W, 0, r.mascara, r.fx, r.tinte, t, 1, r.semilla);
     }
-    granja.fin();
+    granja.fin(); blobs.fin();
     for (const j of sis.jefes) j.actualizar?.(dt);
   }
 
@@ -139,7 +141,7 @@ export function crearVisualesZombis(juego) {
     sis.items.length = 0; sis.restos.length = 0; sis.cadaveres.length = 0;
     for (const j of [...sis.jefes]) j.liberar?.(true);
     sis.jefes.length = 0;
-    granja?.limpiar(); granja = null; sis.granja = null;
+    granja?.limpiar(); granja = null; blobs?.limpiar(); blobs = null; sis.granja = null;
   }
 
   return {

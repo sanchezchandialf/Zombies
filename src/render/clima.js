@@ -41,12 +41,12 @@ const VS_CORRIENTE = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const FS_CORRIENTE = /* glsl */`
-  uniform vec3 uColA, uColB, uLuz; uniform float uAlfa, uEmisivo;
+  uniform vec3 uColA, uColB, uLuz; uniform float uAlfa, uEmisivo, uCerca;
   varying vec2 vUv; varying float vDist, vY, vVar;
   void main() {
     if (vY < 0.) discard;
     float a = pow(1. - abs(vUv.x) * 2., 1.4) * mix(.12, 1., vUv.y + .5);
-    a *= smoothstep(2.5, 11., vDist) * exp(-vDist * .012) * uAlfa;
+    a *= smoothstep(2.5 + uCerca * .5, 11. + uCerca, vDist) * exp(-vDist * .012) * uAlfa;
     vec3 c = mix(uColA, uColB, step(.5, vVar));
     c *= mix(uLuz, vec3(1.), uEmisivo);
     gl_FragColor = vec4(c, a);
@@ -178,7 +178,7 @@ function mezclarUniformes(o) {
   return {
     uTiempo: { value: 0 }, uCant: { value: 1 }, uFade: { value: 0 }, uCentro: { value: new THREE.Vector3() }, uCaja: { value: new THREE.Vector3(60, 26, 60) },
     uColA: { value: new THREE.Color(1, 1, 1) }, uColB: { value: new THREE.Color(1, 1, 1) }, uLuz: { value: new THREE.Color(1, 1, 1) },
-    uAlfa: { value: 1 }, uEmisivo: { value: 0 }, ...o,
+    uAlfa: { value: 1 }, uEmisivo: { value: 0 }, uCerca: { value: 0 }, ...o,
   };
 }
 
@@ -261,7 +261,7 @@ const TIPOS = {
   neon(rng, escala) {
     const sistemas = [];
     const u = mezclarUniformes({ uCaja: { value: new THREE.Vector3(56, 24, 56) }, uVel: { value: new THREE.Vector3(-1.4, -21, -.4) }, uLargo: { value: 1.1 }, uGrosor: { value: .03 } });
-    u.uColA.value.set(1.9, .55, 1.15); u.uColB.value.set(.45, 1.5, 1.7); u.uAlfa.value = .24; u.uEmisivo.value = .75;
+    u.uColA.value.set(1.9, .55, 1.15); u.uColB.value.set(.45, 1.5, 1.7); u.uAlfa.value = .17; u.uEmisivo.value = .75; u.uCerca.value = 16;
     sistemas.push({ m: crearMalla(geoQuadVertical(), Math.round(1500 * escala), rng, VS_CORRIENTE, FS_CORRIENTE, u), u, luz: false, cant: 1 });
     const us = mezclarUniformes({ uCaja: { value: new THREE.Vector3(46, 1, 46) }, uRitmo: { value: 1.8 }, uTam: { value: .7 } });
     us.uColA.value.set(1.8, .6, 1.2); us.uColB.value.set(.5, 1.5, 1.6); us.uAlfa.value = .22; us.uEmisivo.value = .8;
@@ -284,7 +284,7 @@ const TIPOS = {
   luminosa(rng, escala) {
     const sistemas = [];
     const u = mezclarUniformes({ uCaja: { value: new THREE.Vector3(56, 26, 56) }, uVel: { value: new THREE.Vector3(-3.2, -24, -.8) }, uLargo: { value: 1.35 }, uGrosor: { value: .026 } });
-    u.uColA.value.set(3.4, .6, 2.2); u.uColB.value.set(.7, 2.5, 3.6); u.uAlfa.value = .36; u.uEmisivo.value = 1;
+    u.uColA.value.set(3.4, .6, 2.2); u.uColB.value.set(.7, 2.5, 3.6); u.uAlfa.value = .25; u.uEmisivo.value = 1; u.uCerca.value = 16;
     sistemas.push({ m: crearMalla(geoQuadVertical(), Math.round(1700 * escala), rng, VS_CORRIENTE, FS_CORRIENTE, u), u, luz: false, cant: 1 });
     const us = mezclarUniformes({ uCaja: { value: new THREE.Vector3(46, 1, 46) }, uRitmo: { value: 2.0 }, uTam: { value: .65 } });
     us.uColA.value.set(3.0, .7, 2.0); us.uColB.value.set(.8, 2.2, 3.0); us.uAlfa.value = .2; us.uEmisivo.value = 1;

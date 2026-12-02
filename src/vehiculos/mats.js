@@ -12,6 +12,13 @@ export function lib(nombre, opc) {
   let m = cache.get(clave);
   if (m) return m;
   m = materiales.obtener(nombre, opc);
+  // Metales oscuros: desde la cámara cenital reflejan el cielo casi negro. Copia propia más mate y clara (tonos medios).
+  const AJ = { hierro_forjado: [1.9, 0.5], hierro_oxidado: [1.7, 0.45], acero_cepillado: [1.25, 0.65], laton_bronce: [1.2, 0.7], tablas_viejas: [1.4, 0], cuero: [1.25, 0] };
+  if (AJ[nombre] && m.color) {
+    m = m.clone(); m.color.multiplyScalar(AJ[nombre][0]);
+    if (AJ[nombre][1] && m.metalness > AJ[nombre][1]) m.metalness = AJ[nombre][1];
+    m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.4);
+  }
   ESC.set(m, materiales.info(nombre)?.escala ?? 1.5);
   cache.set(clave, m);
   return m;

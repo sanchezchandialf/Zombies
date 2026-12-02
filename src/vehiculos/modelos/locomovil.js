@@ -6,7 +6,7 @@ import { cil, T } from '../geo.js';
 export function crearLocomovil() {
   const { grupo, chasis } = base();
   const M = {
-    caldera: lib('acero_pintado', { color: 0x1f5a45, desgaste: 0.35 }), roja: lib('acero_pintado', { color: 0x8c2a1c, desgaste: 0.4 }),
+    caldera: lib('acero_pintado', { color: 0x2f8566, desgaste: 0.3 }), roja: lib('acero_pintado', { color: 0xb23c26, desgaste: 0.3 }),
     hierro: lib('hierro_forjado'), herrumbre: lib('hierro_oxidado'), laton: lib('laton_bronce'), madera: lib('tablas_viejas'),
     cuero: lib('cuero', { color: 0x4a2a16 }), faro: faroMat(0xffc875, 3), carbon: est('carbon', { color: 0x0a0a0b, roughness: 0.6, metalness: 0.2 }),
     cristal: est('vidrio_loco', { color: 0xaed8dc, roughness: 0.05, transparent: true, opacity: 0.55 }),

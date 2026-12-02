@@ -85,7 +85,7 @@ export class VisualJugador {
     this.mallas = [];
     this.auras = crearAuras(this);
     this.sombra = sis.crearSombra(); root.add(this.sombra);
-    this.anillo = sis.crearAnillo?.(ROLES[rolId]?.color ?? '#ffffff') ?? null;
+    this.anillo = sis.crearAnillo?.(rolId === 'demoledor' ? '#ffd27a' : (ROLES[rolId]?.color ?? '#ffffff')) ?? null;
     if (this.anillo) { this.anillo.scale.setScalar(1 / (R.esc * ESC_HEROE)); root.add(this.anillo); }
     // Luz de héroe: pequeño foco sin sombra sobre la cabeza, blanco teñido del color del rol. De noche separa al jugador del fondo.
     this.colLuz = new THREE.Color(ROLES[rolId]?.color ?? '#ffffff').lerp(new THREE.Color(1, 0.96, 0.9), 0.7);   // casi blanca: modela al héroe sin teñir el arma
