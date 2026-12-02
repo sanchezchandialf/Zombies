@@ -1,0 +1,96 @@
+# Era Z — Hoja de ruta hasta el lanzamiento
+
+Cómo se usa: el productor (el usuario) elige al inicio de cada sesión **qué objetivos se hacen hoy**. El orquestador los ejecuta, informa y marca lo terminado. Nada se lanza fuera de lo elegido.
+
+Coste estimado por objetivo: 🟢 bajo (<1 % semanal) · 🟡 medio (1–3 %) · 🔴 alto (>3 %).
+
+Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31 días, 5 roles, 8 zombis + 6 jefes, 48 armas, vehículos, interactivos y mejoras. Pulido visual en dos rondas. Gana a Boxhead en la comparación a ciegas (≈5,7 vs 2,8), pero aún no está en nivel AAA.
+
+---
+
+## H1 · Calidad visual cerrada
+- [ ] 1.1 Ronda ciega 2: fotos con el bot disparando y un solo revisor para las seis eras 🟢
+- [ ] 1.2 Verificar en foto lo pendiente: granada, farolas y los vehículos no revisados (caballo, autoblindado, blindado, aerodeslizador) 🟢
+- [ ] 1.3 Banco de regresión visual: una foto de referencia por era y aviso automático si algo empeora 🟡
+- [ ] 1.4 Corregir lo que salga de 1.1 y 1.2 🟡
+
+## H2 · Sensación de juego (que se sienta bien al jugar)
+- [ ] 2.1 Revisión de controles: teclado y ratón, mando, apuntado, esquiva 🟡
+- [ ] 2.2 Sensación de impacto: retroceso, parón al golpear, sacudida de cámara, respuesta del zombi al recibir el tiro 🟡
+- [ ] 2.3 Movimiento y colisiones: que no te quedes enganchado en los muros ni en los objetos 🟢
+- [ ] 2.4 Prueba de juego del productor y lista de ajustes 🟢 (te toca a ti)
+
+## H3 · Equilibrio y progresión
+- [ ] 3.1 Curva de dificultad de los 31 días, medida con el bot: muertes, tiempo por oleada, munición 🟡
+- [ ] 3.2 Equilibrio de los 5 roles y de los counters entre roles y zombis 🟡
+- [ ] 3.3 Las 6 peleas de jefe: telegrafiado, fases, duración 🟡
+- [ ] 3.4 Economía de mejoras (60) y botín 🟢
+
+## H4 · Contenido verificado
+- [ ] 4.1 Las 48 armas: aspecto, sonido y sensación (solo se revisaron de cerca 2 eras) 🔴
+- [ ] 4.2 Los 18 interactivos del mapa, uno por uno 🟡
+- [ ] 4.3 Los 6 vehículos jugables: manejo, atropello, daño 🟡
+
+## H5 · Audio
+- [ ] 5.1 Las 13 voces que faltan (ElevenLabs, en lotes pequeños) 🟢
+- [ ] 5.2 Música por era y para los jefes 🟡
+- [ ] 5.3 Mezcla final: volúmenes, prioridades, que no sature con la horda 🟢
+
+## H6 · Experiencia de usuario
+- [ ] 6.1 Menú principal y selección de rol pulidos 🟡
+- [ ] 6.2 Tutorial o primera partida guiada 🟡
+- [ ] 6.3 Opciones: volumen, gráficos, controles, idioma 🟢
+- [ ] 6.4 Guardado de progreso, récords y desbloqueos 🟡
+- [ ] 6.5 Cooperativo local de 2 jugadores revisado de punta a punta 🟡
+- [ ] 6.6 Accesibilidad: daltonismo, tamaño de texto, reducir sacudidas 🟢
+
+## H7 · Rendimiento y compatibilidad
+- [ ] 7.1 Medir FPS en un PC medio y en un portátil; presets de calidad automáticos 🟡
+- [ ] 7.2 Carga más rápida: el bundle principal pesa 1,8 MB; precargar materiales 🟡
+- [ ] 7.3 Navegadores: Chrome, Firefox, Safari y Edge 🟡
+- [ ] 7.4 Decidir si hay versión móvil (controles táctiles) 🟢 decisión · 🔴 si se hace
+
+## H8 · Estabilidad
+- [ ] 8.1 Maratón del bot 1→31 con cada rol, sin errores 🟢
+- [ ] 8.2 Pruebas automáticas de flujo: menú → partida → derrota → reintento 🟡
+- [ ] 8.3 Registro de errores en producción 🟢
+
+## H9 · Lanzamiento
+- [ ] 9.1 Identidad: nombre definitivo, logo, que no se confunda con Boxhead (revisión legal básica) 🟢 decisión
+- [ ] 9.2 Dónde se vende: itch.io (web), Steam (empaquetado de escritorio con Electron o Tauri), CrazyGames o Poki 🟢 decisión
+- [ ] 9.3 Modelo de negocio: pago único, gratis con anuncios o demo más versión completa 🟢 decisión
+- [ ] 9.4 Página de la tienda: capturas, tráiler, textos 🟡
+- [ ] 9.5 Analítica básica y canal de comentarios de jugadores 🟢
+- [ ] 9.6 Versión 1.0 🟡
+
+---
+
+## Plantilla de agentes (revisión del orquestador)
+
+### Cómo han rendido
+| Agente | Modelo · esfuerzo | Coste aproximado | Resultado | Decisión |
+|---|---|---|---|---|
+| Pulido visual transversal (render, cámara, luz) | Opus · alto | 200–450 mil tokens | Cambios de mayor impacto | **Se queda**, solo para tareas transversales |
+| Personajes, zombis y armas | Opus · alto | ~450 mil | Muy bueno | Pasa a **Sonnet · medio** salvo rediseños grandes |
+| Efectos (ronda 2) | Sonnet · medio | ~170 mil | Bueno, verificó en foto | **Se queda** como plantilla por defecto |
+| Pendientes visuales | Sonnet · medio | ~150 mil | Bueno | **Se queda** |
+| Mapas | Sonnet · alto | 280–320 mil | Bueno | Solo bajo demanda, en **Sonnet · medio** |
+| Interfaz | Sonnet · alto | ~165 mil | Bueno | **Sonnet · medio** |
+| Lógica e integración | Sonnet · medio | ~130 mil | Bueno, pero las pruebas del bot fallaron por recargas | **Se queda**, con build aislado |
+| Revisores a ciegas (6 por ronda) | Opus · medio | 6 × ~88 mil ≈ 530 mil | Los seis repitieron casi los mismos defectos | **Se despiden 5**: queda **1 revisor Sonnet** con las seis parejas |
+| Voces (ElevenLabs) | Sonnet · medio | bajo | Bien; bloqueado por el plan gratuito | Dormido hasta H5 |
+| Despliegue (Vercel) | — | — | Vercel publica solo con cada subida | **Despedido**: no hace falta agente |
+| Orquestador (yo) | Opus | alto por mensaje | Necesario | Mensajes más cortos, sin narrar |
+
+### Desperdicio detectado
+1. Cada agente reconstruía por su cuenta un build aislado para sus fotos, porque el servidor de desarrollo se recarga cuando otro agente guarda. Se resuelve con un script compartido.
+2. Varios agentes simultáneos saturan la máquina y repiten fotos fallidas. El tope pasa a 2 agentes a la vez.
+3. Las instrucciones comunes se repetían en cada encargo. Se resuelve con un archivo de reglas del proyecto (`CLAUDE.md`), que todos los agentes leen solos.
+4. Rondas ciegas con 6 revisores Opus para conclusiones repetidas.
+
+### Mejoras propuestas (pendientes de tu aprobación)
+- [ ] A. `CLAUDE.md` con las reglas comunes y el flujo de fotos 🟢
+- [ ] B. Script `pruebas/foto-aislada.sh`: build aislado compartido y opción de bot disparando 🟢
+- [ ] C. Revisor a ciegas único en Sonnet 🟢
+- [ ] D. Regresión visual con la herramienta de Three.js (es el objetivo 1.3) 🟡
+- [ ] E. Que la herramienta de Three.js vea la escena principal y no solo la pasada final 🟢 (investigación)
