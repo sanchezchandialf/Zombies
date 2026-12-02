@@ -89,8 +89,8 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
 4. Rondas ciegas con 6 revisores Opus para conclusiones repetidas.
 
 ### Mejoras propuestas (pendientes de tu aprobación)
-- [ ] A. `CLAUDE.md` con las reglas comunes y el flujo de fotos 🟢
-- [ ] B. Script `pruebas/foto-aislada.sh`: build aislado compartido y opción de bot disparando 🟢
-- [ ] C. Revisor a ciegas único en Sonnet 🟢
+- [x] A. `CLAUDE.md` con las reglas comunes y el flujo de fotos 🟢
+- [x] B. Script `pruebas/foto-aislada.sh`: build aislado compartido y opción de bot disparando 🟢
+- [x] C. Revisor a ciegas único en Sonnet 🟢
 - [ ] D. Regresión visual con la herramienta de Three.js (es el objetivo 1.3) 🟡
 - [ ] E. Que la herramienta de Three.js vea la escena principal y no solo la pasada final 🟢 (investigación)

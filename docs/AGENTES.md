@@ -13,7 +13,7 @@ módulos distintos sobre el mismo disco.
 - **Edita solo los archivos de tu módulo** (los indica tu encargo). Puedes crear los que necesites dentro de tus carpetas y tu página de prueba en `pruebas/`.
 - Conserva exactamente las firmas del contrato. Puedes **añadir** API; documenta lo añadido en tu informe.
 - Otros módulos pueden ser aún provisionales (no hacen nada) o estar a medio escribir: llama a otros sistemas con encadenamiento opcional y no dependas de que funcionen para probar lo tuyo.
-- No toques git. No instales paquetes. No lances otro servidor: usa `http://127.0.0.1:5173/`.
+- No toques git. No instales paquetes. Para fotos de partida usa `pruebas/foto-aislada.sh` (ver `CLAUDE.md`); para páginas de prueba, `http://127.0.0.1:5173/`.
 - Todo procedural, sin recursos externos, sin red. Texto visible en español correcto.
 - Obra original: no imites ningún juego existente.
 
