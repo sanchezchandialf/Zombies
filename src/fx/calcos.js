@@ -8,7 +8,7 @@ import { atlasCalcos } from './atlas.js';
 const STRIDE = 16;
 const TIPOS = {
   //            celdas            kind  color                         vida   crece  alfa
-  sangre:    { celdas: [0, 1, 2, 3, 6], kind: 0, color: [0.4, 0.012, 0.014], vida: 210, crece: 0.28, alfa: 0.97 },
+  sangre:    { celdas: [0, 1, 2, 3, 6], kind: 0, color: [0.2, 0.006, 0.009], vida: 150, crece: 0.28, alfa: 0.94 },
   quemadura: { celdas: [8, 9, 10], kind: 1, color: [0.045, 0.04, 0.036], vida: 150, crece: 0.18, alfa: 0.88 },
   acido:     { celdas: [11, 12], kind: 2, color: [0.32, 0.9, 0.06], vida: 40, crece: 0.45, alfa: 0.92 },
   crater:    { celdas: [13], kind: 3, color: [0.11, 0.085, 0.065], vida: 320, crece: 0.12, alfa: 0.92 },
@@ -27,7 +27,8 @@ void main() {
   float tg = aD.y > 0.0 ? min(age / aD.y, 1.0) : 1.0;
   float grow = 1.0 - pow(1.0 - tg, 3.0);
   float size = aA.z * mix(0.22, 1.0, grow);
-  float a = aC.a * smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(life * 0.72, life, age));
+  float a = aC.a * smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(life * 0.5, life, age));
+  if (aD.z > 0.0) a *= 1.0 - clamp((uT - aD.z) / 2.5, 0.0, 1.0);
   float r = aA.w;
   vec2 rc = vec2(cos(r), sin(r));
   vec2 l = vec2(aEsq.x * aD.x, -aEsq.y) * size * 0.5;
@@ -56,11 +57,12 @@ void main() {
   vec3 lum = max(uAmb + uSol * ndl + uGlow * 0.5, vec3(0.5));
   vec3 col; vec3 emi = vec3(0.0);
   if (kind < 0.5) {            // sangre: roja saturada, mojada al principio
-    float seca = smoothstep(6.0, 80.0, vAge);
-    // borde fino más vivo, centro espeso casi granate; se oscurece al secarse
-    col = vC.rgb * mix(1.15, 0.5, t.r) * mix(1.0, 0.55, seca);
-    col *= mix(vec3(1.0), vec3(1.0, 1.0, 1.0), seca);
-    float spec = pow(max(dot(n, H), 0.0), 90.0) * (1.0 - seca * 0.85) * 0.75 * smoothstep(0.2, 0.6, t.r);
+    float seca = smoothstep(3.0, 40.0, vAge);
+    float fino = 1.0 - t.r;   // borde fino y salpicaduras: más claros y rojos; el centro espeso casi negro
+    vec3 humedo = vC.rgb * mix(1.15, 0.5, t.r);
+    vec3 seco = vec3(0.075, 0.016, 0.012) * mix(1.4, 0.7, t.r);   // costra marrón oscura
+    col = mix(humedo, seco, seca * 0.85);
+    float spec = pow(max(dot(n, H), 0.0), 90.0) * (1.0 - seca) * 0.5 * smoothstep(0.2, 0.6, t.r);
     col *= lum; col += vec3(1.0, 0.85, 0.85) * spec * (uSol + 0.15);
   } else if (kind < 1.5) {     // quemadura: hollín mate, más claro en el borde
     col = mix(vC.rgb * 2.2, vC.rgb * 0.55, t.r) * lum;
@@ -111,6 +113,18 @@ export function crearCalcos(juego, escena, uniformes, opciones = {}) {
   const rng = juego.rng ?? Math.random;
   const reloj = () => uniformes.uT.value;
 
+  // Tope de densidad de sangre: pasado el límite, la más antigua se desvanece deprisa (y el suelo no se empapela).
+  const TOPE_SANGRE = 150, cola = new Int32Array(cap + 8); let cIni = 0, cLen = 0;
+  function registrarSangre(i) {
+    cola[(cIni + cLen) % cola.length] = i; cLen++;
+    const t = reloj();
+    while (cLen > TOPE_SANGRE) {
+      const j = cola[cIni]; cIni = (cIni + 1) % cola.length; cLen--;
+      const q = j * STRIDE;
+      if (data[q + 7] === 0 && data[q + 14] === 0 && t - data[q + 5] < data[q + 6]) { data[q + 14] = t; if (j < dMin) dMin = j; if (j > dMax) dMax = j; }
+    }
+  }
+
   /** Crea un calco. Devuelve su índice. opciones: { rot, dirX, dirZ, alfa, color:[r,g,b], celda, vida, crece, aspecto } */
   function calco(tipo, x, z, tam, o) {
     const T = TIPOS[tipo] ?? TIPOS.sangre;
@@ -129,12 +143,15 @@ export function crearCalcos(juego, escena, uniformes, opciones = {}) {
     const i = sig; sig = i + 1 >= cap ? 0 : i + 1; if (sig === 0) lleno = true; if (i + 1 > alto) alto = i + 1;
     const p = i * STRIDE, c = o?.color ?? T.color;
     // las manchas direccionales se alargan algo hacia donde van
-    const asp = o?.aspecto ?? ((celda === 4 || celda === 5) ? 1.15 : 1);
+    const dirigida = (celda === 4 || celda === 5);
+    const asp = o?.aspecto ?? (dirigida ? 1.2 + rng() * 0.5 : (tipo === 'sangre' ? 0.62 + rng() * 0.75 : 1));
+    if (tipo === 'sangre') tam *= 0.7 + rng() * 0.6;
     data[p] = x; data[p + 1] = z; data[p + 2] = tam; data[p + 3] = rot;
     data[p + 4] = celda; data[p + 5] = reloj(); data[p + 6] = (o?.vida ?? T.vida) * (0.9 + 0.2 * rng()); data[p + 7] = T.kind;
-    const v = tipo === 'sangre' ? 0.88 + rng() * 0.24 : 1;
-    data[p + 8] = c[0] * v; data[p + 9] = c[1] * (tipo === 'sangre' ? v : 1); data[p + 10] = c[2] * (tipo === 'sangre' ? v : 1); data[p + 11] = o?.alfa ?? T.alfa;
+    const v = tipo === 'sangre' ? 0.7 + rng() * 0.5 : 1;
+    data[p + 8] = c[0] * v; data[p + 9] = c[1] * (tipo === 'sangre' ? v : 1); data[p + 10] = c[2] * (tipo === 'sangre' ? v : 1); data[p + 11] = (o?.alfa ?? T.alfa) * (tipo === 'sangre' ? 0.72 + rng() * 0.28 : 1);
     data[p + 12] = asp; data[p + 13] = o?.crece ?? T.crece; data[p + 14] = 0; data[p + 15] = 0;
+    if (tipo === 'sangre') registrarSangre(i);
     if (i < dMin) dMin = i; if (i > dMax) dMax = i;
     return i;
   }
@@ -172,7 +189,7 @@ export function crearCalcos(juego, escena, uniformes, opciones = {}) {
   }
 
   function limpiar() {
-    data.fill(0); sig = 0; alto = 0; lleno = false; g.instanceCount = 0; dMin = 1e9; dMax = -1; ptipo.fill(0);
+    data.fill(0); sig = 0; alto = 0; lleno = false; g.instanceCount = 0; dMin = 1e9; dMax = -1; ptipo.fill(0); cIni = 0; cLen = 0;
     buf.clearUpdateRanges?.(); buf.needsUpdate = true;
   }
   function liberar() { malla.removeFromParent(); g.dispose(); mat.dispose(); }

@@ -81,9 +81,9 @@ export function crearTrazadoras(juego, escena) {
     const ax = desde.x, ay = desde.y ?? 1, az = desde.z, bx = hasta.x, by = hasta.y ?? 1, bz = hasta.z;
     const L = Math.hypot(bx - ax, by - ay, bz - az);
     switch (t) {
-      case 'bala': ranura(0, ax, ay, az, bx, by, bz, c, 0.07 + L / 320, o.ancho ?? 0.05, 320, Math.min(3.2, 1 + L * 0.12)); break;
-      case 'pulso': ranura(1, ax, ay, az, bx, by, bz, c, 0.07 + L / 130, o.ancho ?? 0.2, 130, Math.min(4.5, 1.5 + L * 0.14)); break;
-      case 'aguja': ranura(3, ax, ay, az, bx, by, bz, c, 0.06 + L / 420, o.ancho ?? 0.028, 420, Math.min(6, 2 + L * 0.2)); break;
+      case 'bala': ranura(0, ax, ay, az, bx, by, bz, c, 0.09 + L / 230, o.ancho ?? 0.085, 230, Math.min(5, 1.6 + L * 0.16)); break;
+      case 'pulso': ranura(1, ax, ay, az, bx, by, bz, c, 0.09 + L / 110, o.ancho ?? 0.24, 110, Math.min(5, 1.8 + L * 0.16)); break;
+      case 'aguja': ranura(3, ax, ay, az, bx, by, bz, c, 0.08 + L / 300, o.ancho ?? 0.045, 300, Math.min(7, 2.4 + L * 0.2)); break;
       case 'riel': ranura(6, ax, ay, az, bx, by, bz, c, 0.34, o.ancho ?? 0.13, 0, 0); ranura(2, ax, ay, az, bx, by, bz, c, 0.7, 0.05, 0, 0); break;
       case 'arco': {
         const i = ranura(4, ax, ay, az, bx, by, bz, c, o.duracion ?? 0.16, o.ancho ?? 0.07, 0, 0);

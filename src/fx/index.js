@@ -100,7 +100,8 @@ export function crearFx(juego) {
   /** Luz breve. Usa render.luzPuntual (reserva compartida) o, si no existe, una reserva propia. */
   function destello(pos, color, intensidad = 3, duracion = 0.1, radio = 6) {
     if (!pos || !asegurar()) return;
-    const dur = Math.max(0.03, duracion);
+    const dur = Math.max(0.07, duracion * 1.3);
+    intensidad *= 1.5;
     if (flashes.length >= 6) {
       // hace sitio al más débil si el nuevo es más fuerte
       let mi = 0; for (let i = 1; i < flashes.length; i++) if (flashes[i].int * (1 - flashes[i].t / flashes[i].dur) < flashes[mi].int * (1 - flashes[mi].t / flashes[mi].dur)) mi = i;
@@ -213,6 +214,8 @@ export function crearFx(juego) {
         break;
       case 'piedra':
         efectos.piedra(p, { dirX: d.nx, dirZ: d.nz, cantidad: Math.round(4 * sat) });
+        efectos.chispas(p, { dirX: d.nx, dirZ: d.nz, cantidad: Math.round(4 * sat), escala: 0.7 });
+        if (rng() < 0.6 * sat) efectos.polvo(p, { escala: 0.45, cantidad: 2, color: 0x7a766c });
         if (rng() < 0.3) escombros.lanzar({ x: p.x, y: p.y, z: p.z, cantidad: 1, material: 'piedra', fuerza: 3, dirX: d.nx, dirZ: d.nz });
         break;
       case 'energia':
@@ -221,7 +224,8 @@ export function crearFx(juego) {
         break;
       case 'suelo':
         if (d.tipo === 'explosivo' || d.tipo === 'fuego') break;
-        efectos.polvo({ x: p.x, y: 0.12, z: p.z }, { escala: 0.55, cantidad: Math.round(3 * sat) });
+        efectos.polvo({ x: p.x, y: 0.12, z: p.z }, { escala: 0.65, cantidad: Math.round(4 * sat) });
+        if (rng() < 0.5 * sat) efectos.chispas({ x: p.x, y: 0.15, z: p.z }, { cantidad: 3, escala: 0.6 });
         break;
       default:
         efectos.polvo(p, { escala: 0.5, cantidad: 2 });
