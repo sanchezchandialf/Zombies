@@ -74,6 +74,8 @@ export function crearDirector(juego) {
   let dtMedio = 1 / 60;      // EMA del paso real (para el tope adaptativo)
   const muertosProcesados = new WeakSet();
   const lejosPool = [];
+  const ANILLO_MIN = 15, ANILLO_MAX = 22; // aparición justo fuera del encuadre (cámara ≈ 30×17 m)
+  const PISO_BASE = 10, PISO_DIA = 0.8;   // zombis mínimos en juego: 10 + 0,8·día (día 11 ≈ 19, día 26 ≈ 31; ×√jugadores, tope de vivos manda)
   const offs = [];
 
   // ------------------------------------------------------------------------------------------------------------------
@@ -112,6 +114,33 @@ export function crearDirector(juego) {
     const lado = juego.rng.entero(0, 3), t = juego.rng();
     return lado === 0 ? { x: l.minX + 2, z: l.minZ + t * (l.maxZ - l.minZ) } : lado === 1 ? { x: l.maxX - 2, z: l.minZ + t * (l.maxZ - l.minZ) }
       : lado === 2 ? { x: l.minX + t * (l.maxX - l.minX), z: l.minZ + 2 } : { x: l.minX + t * (l.maxX - l.minX), z: l.maxZ - 2 };
+  }
+
+  /**
+   * Punto en anillo (R_MIN..R_MAX m) alrededor de un jugador vivo, justo fuera del encuadre de la cámara: la horda entra en
+   * pantalla enseguida pero nunca aparece a la vista ni encima del jugador. null si no encuentra hueco (se usa elegirPunto).
+   */
+  const _proy = { x: 0, y: 0, visible: true };
+  function puntoAnillo() {
+    const vivos = juego.jugadores.filter((j) => j.pos && j.vivo !== false);
+    if (!vivos.length) return null;
+    const l = juego.fisica?.limites;
+    const V = juego.render?.proyectar ? { x: 0, y: 0.8, z: 0 } : null;
+    for (let k = 0; k < 16; k++) {
+      const j = vivos[juego.rng.entero(0, vivos.length - 1)];
+      const a = juego.rng() * Math.PI * 2, r = ANILLO_MIN + juego.rng() * (ANILLO_MAX - ANILLO_MIN);
+      const x = j.pos.x + Math.sin(a) * r, z = j.pos.z + Math.cos(a) * r;
+      if (l && (x < l.minX + 2 || x > l.maxX - 2 || z < l.minZ + 2 || z > l.maxZ - 2)) continue;
+      if (juego.fisica?.libre && !juego.fisica.libre(x, z, 0.6)) continue;
+      if (vivos.some((o) => Math.hypot(o.pos.x - x, o.pos.z - z) < ANILLO_MIN - 2)) continue;
+      if (V) { // fuera del encuadre (con margen de 12 % de pantalla)
+        V.x = x; V.z = z;
+        const q = juego.render.proyectar(V, _proy);
+        if (q && q.visible && q.x > -0.12 * innerWidth && q.x < 1.12 * innerWidth && q.y > -0.12 * innerHeight && q.y < 1.12 * innerHeight) continue;
+      }
+      return { x, z };
+    }
+    return null;
   }
 
   /** Posición con dispersión alrededor del punto, comprobando que esté libre. */
@@ -306,7 +335,7 @@ export function crearDirector(juego) {
 
   function spawnItem(it) {
     const g = it.g;
-    if (!g.pt) g.pt = elegirPunto(18);
+    if (!g.pt) g.pt = (it.tipo !== 'jefe' && puntoAnillo()) || elegirPunto(18);
     const { x, z } = dispersar(g.pt, g.n > 1 ? 3.4 : 1.8);
     const opciones = { eraIdx: estado.eraIdx, elite: !!it.elite, emerger: true };
     if (!it.elite && ZOMBIS[it.clase]) opciones.vida = Math.max(1, Math.round(ZOMBIS[it.clase].vida * W.escalaV));
@@ -320,6 +349,17 @@ export function crearDirector(juego) {
     sincronizar();
   }
 
+  /** Presión constante: si hay pocos zombis en juego, adelanta una unidad del pulso siguiente sin esperar la pausa. */
+  function gotear(p) {
+    if (!W.jefeSpawned || W.t < 4 || !p.unidades.length) return;
+    const piso = Math.min(topeVivos(), Math.round(PISO_BASE + PISO_DIA * estado.dia * Math.sqrt(Math.max(1, juego.jugadores.length))));
+    if (W.vivos.size + W.cola.length >= piso) return;
+    const u = p.unidades.shift();
+    const g = { pt: null, n: u.length };
+    for (const it of u) W.cola.push({ clase: it.clase, elite: it.elite, g });
+    if (!p.unidades.length) { W.tamAnt = p.tam; W.idx++; W.liberado = false; W.tPulso = 0; }
+  }
+
   function liberarPulsos(dt) {
     W.tPulso += dt;
     if (W.cola.length) return;
@@ -330,7 +370,7 @@ export function crearDirector(juego) {
       const umbral = p.respiro ? Math.max(3, 0.12 * W.tamAnt) : Math.max(5, 0.4 * W.tamAnt);
       const listo = W.idx === 0 ? W.tPulso >= p.pausa
         : (W.tPulso >= p.pausa && vivos <= umbral) || W.tPulso >= p.pausa * 2.4 || (!p.respiro && vivos === 0 && W.tPulso >= Math.min(p.pausa, 4));
-      if (!listo) return;
+      if (!listo) { gotear(p); return; }
       W.liberado = true; W.tPulso = 0;
     }
     const tope = topeVivos();

@@ -5,12 +5,13 @@
 // Devuelve un resumen: eventos contados, errores capturados, estado final, rendimiento de la simulación.
 
 const PASO = 1 / 30;
-const BOT = { pasivo: false };
+const BOT = { pasivo: false, alcance: 30 };
 
 export async function correr(o = {}) {
   const juego = window.juego;
   const segundos = o.segundos ?? 60;
   const dibujar = !!o.dibujar;
+  BOT.alcance = o.alcance ?? 30; // distancia máxima a la que dispara (un humano no ametralla fuera de pantalla: ~16)
   BOT.pasivo = !!o.pasivo; // no dispara: deja que la horda se acerque (fotos)
   const errores = [];
   const contar = {};
@@ -42,6 +43,18 @@ export async function correr(o = {}) {
   let cuadros = 0, maxZombis = 0, peorCuadro = 0, sumaCuadro = 0;
   const hitos = [];
   let faseAnt = '';
+  // Medición de presión: zombis vivos dentro del frustum de la cámara cada 0,5 s durante la subfase 'oleada'
+  const vis = []; let tOleada = 0, proxMed = 0;
+  const contarVisibles = () => {
+    const cam = juego.render.camara; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    let n = 0, v;
+    for (const z of juego.zombis) {
+      if (!z.vivo || !z.pos) continue;
+      v = z.pos.clone(); v.y = 0.8; v.project(cam);
+      if (v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) n++;
+    }
+    return n;
+  };
   while (simT < segundos) {
     if (juego.estado.fase === 'derrota' || juego.estado.fase === 'victoria') break;
     // Intermedio: el bot elige la primera mejora y salta
@@ -54,6 +67,10 @@ export async function correr(o = {}) {
     const d = performance.now() - a;
     peorCuadro = Math.max(peorCuadro, d); sumaCuadro += d;
     simT += PASO; cuadros++;
+    if (o.medirVisibles) {
+      if (juego.estado.subfase === 'oleada') { tOleada += PASO; if (tOleada >= proxMed) { proxMed += 0.5; vis.push({ t: tOleada, n: contarVisibles() }); } }
+      else { tOleada = 0; proxMed = 0; }
+    }
     maxZombis = Math.max(maxZombis, juego.zombis.length);
     const f = juego.estado.fase + '/' + (juego.estado.subfase || '') + ' d' + juego.estado.dia;
     if (f !== faseAnt) { hitos.push(`${simT.toFixed(1)}s ${f}`); faseAnt = f; }
@@ -71,7 +88,14 @@ export async function correr(o = {}) {
   }
 
   const e = juego.estado;
+  let visibles = null;
+  if (o.medirVisibles) {
+    const desde = o.visDesde ?? 10;
+    const f = (a) => { const q = a.map(x => x.n).sort((x, y) => x - y); return a.length ? { muestras: a.length, media: +(q.reduce((s, x) => s + x, 0) / q.length).toFixed(2), p50: q[q.length >> 1], max: q[q.length - 1], pctCero: +(100 * q.filter(x => x === 0).length / q.length).toFixed(1) } : null; };
+    visibles = { todo: f(vis), tras10s: f(vis.filter(x => x.t >= desde)) };
+  }
   return {
+    visibles,
     simulado: +simT.toFixed(1), real: +((performance.now() - t0) / 1000).toFixed(1), cuadros,
     msCuadroMedio: +(sumaCuadro / cuadros).toFixed(2), msCuadroPeor: +peorCuadro.toFixed(1), maxZombis,
     estado: { fase: e.fase, sub: e.subfase, dia: e.dia, anio: e.anio, era: e.eraIdx, restantes: e.zombisRestantes, totales: e.zombisTotales, puntos: e.puntos, bajas: e.bajas },
@@ -110,7 +134,7 @@ function intencionBot(juego, j, t) {
     // ametrallar en círculo
     out.moverX = -dz / l * 0.7; out.moverZ = dx / l * 0.7;
   }
-  out.disparar = !BOT.pasivo && md < 30 && (Math.floor(t * 8) % 2 === 0 || j.arma?.def?.auto);
+  out.disparar = !BOT.pasivo && md < BOT.alcance && (Math.floor(t * 8) % 2 === 0 || j.arma?.def?.auto);
   if (j.arma && j.arma.municion === 0 && !j.arma.recargando) out.recargar = true;
   if (md < 2.2) { out.esquivar = true; out.cuerpo = true; }
   if (!BOT.pasivo && md < 9 && juego.zombis.length > 6) out.habilidad = true;
