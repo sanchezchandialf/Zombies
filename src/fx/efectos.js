@@ -27,7 +27,9 @@ const HUMO_OSC = gris(0.07, 0.86), HUMO_GRIS = gris(0.2, 0.7), HUMO_BLANCO = [[0
 const HUMO_BLANCO2 = [[0.84, 0.82, 0.78, 0.3], [0.8, 0.78, 0.74, 0.28], [0.75, 0.73, 0.7, 0]];
 const POLVO_C = [[0.5, 0.42, 0.32, 0.55], [0.48, 0.41, 0.32, 0.4], [0.46, 0.4, 0.33, 0]];
 const VAPOR_C = [[0.95, 0.96, 0.98, 0.3], [0.92, 0.94, 0.97, 0.26], [0.9, 0.92, 0.96, 0]];
-const GAS_C = [[0.4, 0.6, 0.12, 0.0], [0.36, 0.58, 0.1, 0.4], [0.3, 0.5, 0.1, 0]];
+const GAS_C = [[0.34, 0.5, 0.1, 0.0], [0.3, 0.46, 0.09, 0.2], [0.26, 0.4, 0.09, 0]];       // capa de volumen: translúcida
+const GAS_V = [[0.2, 0.34, 0.06, 0.0], [0.17, 0.3, 0.06, 0.14], [0.15, 0.26, 0.06, 0]];    // velo grande y oscuro (profundidad)
+const GAS_L = [[0.5, 0.68, 0.18, 0.0], [0.46, 0.64, 0.16, 0.12], [0.4, 0.55, 0.15, 0]];    // volutas claras pequeñas
 
 export function crearEfectos(ctx) {
   const { juego, motor, calcos, escombros, trazadoras } = ctx;
@@ -448,7 +450,7 @@ export function crearEfectos(ctx) {
       calcos.calco('crater', x, z, R * 2.0, { alfa: 0.85 });
       calcos.calco('quemadura', x, z, R * 3.6, { alfa: 0.95 });
     } else if (op.calco !== false && tipo === 'veneno') calcos.calco('acido', x, z, R * 2.2);
-    if (calor && op.escombros !== false) escombros.lanzar({ x, y: 0.5, z, cantidad: cnt(5 + 5 * e), material: 'piedra', fuerza: 6.5 + e * 2.2 });
+    if (calor && op.escombros !== false) escombros.lanzar({ x, y: 0.5, z, cantidad: cnt(2 + 2 * e), material: 'piedra', fuerza: 4.5 + e * 1.6 });
     if (!op.sinLuz) {
       ctx.destello({ x, y: y0 + R * 0.5, z }, P.luz, 7 + 4 * e, 0.5 + 0.12 * e, R * 4.2);
       motor.resplandor(P.f0[0] * 0.3, P.f0[1] * 0.18, P.f0[2] * 0.08);
@@ -484,10 +486,18 @@ export function crearEfectos(ctx) {
 
   function gasToxico(p, op = {}) {
     const e = op.escala ?? 1, n = cnt(op.cantidad ?? 1);
+    // Varias capas con tamaños, alturas y giros distintos y alfa bajo: volumen con bordes suaves que deja ver siluetas.
     for (let i = 0; i < n; i++) {
-      const a = rng() * TAU, r = Math.sqrt(rng()) * 0.7 * e;
+      const a = rng() * TAU, r = Math.sqrt(rng()) * 0.8 * e;
+      const px = p.x + Math.cos(a) * r, pz = p.z + Math.sin(a) * r;
       S.drag = 0.5; S.grav = -0.1; S.rot = rng() * TAU; S.rotV = rr(-0.25, 0.25); S.flags = F.SALE; S.luz = 0.5;
-      lanzar(H, p.x + Math.cos(a) * r, Math.max(0.35 * e, Y(p, 0.3)) + rr(0, 0.4) * e, p.z + Math.sin(a) * r, rr(-0.3, 0.3), rr(0.3, 0.9), rr(-0.3, 0.3), rr(2.2, 3.6), 0.9 * e, rr(2.2, 3.4) * e, (rng() * 4) | 0, GAS_C[0], GAS_C[1], GAS_C[2]);
+      lanzar(H, px, Math.max(0.3 * e, Y(p, 0.3)) + rr(0, 0.3) * e, pz, rr(-0.25, 0.25), rr(0.2, 0.6), rr(-0.25, 0.25), rr(2.6, 4.0), 1.1 * e, rr(2.8, 4.0) * e, (rng() * 4) | 0, GAS_V[0], GAS_V[1], GAS_V[2]);
+      S.rot = rng() * TAU; S.rotV = rr(-0.5, 0.5);
+      lanzar(H, px + rr(-0.3, 0.3) * e, Math.max(0.35 * e, Y(p, 0.3)) + rr(0.2, 0.9) * e, pz + rr(-0.3, 0.3) * e, rr(-0.3, 0.3), rr(0.3, 0.9), rr(-0.3, 0.3), rr(2.0, 3.2), 0.6 * e, rr(1.5, 2.3) * e, (rng() * 4) | 0, GAS_C[0], GAS_C[1], GAS_C[2]);
+      if (rng() < 0.6) {
+        S.rot = rng() * TAU; S.rotV = rr(-0.8, 0.8);
+        lanzar(H, px, Y(p, 0.3) + rr(0.5, 1.4) * e, pz, rr(-0.4, 0.4), rr(0.4, 1.0), rr(-0.4, 0.4), rr(1.6, 2.6), 0.35 * e, rr(0.9, 1.4) * e, (rng() * 4) | 0, GAS_L[0], GAS_L[1], GAS_L[2]);
+      }
     }
     if (rng() < 0.35) {
       S.drag = 0.3; S.grav = -0.6; S.flags = F.SIN_SUELO; S.luz = 0;

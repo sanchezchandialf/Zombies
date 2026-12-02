@@ -13,7 +13,7 @@ function texCharco() {
   if (_tex) return _tex;
   const N = 128, c = document.createElement('canvas'); c.width = c.height = N;
   const x = c.getContext('2d'), g = x.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.5)'); g.addColorStop(0.7, 'rgba(255,255,255,0.14)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.78)'); g.addColorStop(0.5, 'rgba(255,255,255,0.4)'); g.addColorStop(0.75, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, N, N);
   _tex = new THREE.CanvasTexture(c); _tex.colorSpace = THREE.SRGBColorSpace;
   return _tex;
@@ -111,7 +111,7 @@ export function crearLuces(escena) {
       // Charco de luz cálido en el suelo para faroles y farolas (focos altos y fijos); visible al atardecer y de noche.
       if (f.pos.y >= 3 && f.distancia >= 9) {
         const m = new THREE.Mesh(geoCharco(), new THREE.MeshBasicMaterial({ map: texCharco(), color: col.clone(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-        const r = Math.min(7, f.distancia * 0.55);
+        const r = Math.min(7, Math.max(3.6, f.distancia * 0.55));
         m.scale.set(r * 2, 1, r * 2); m.position.set(f.pos.x, 0.035, f.pos.z); m.renderOrder = 1; m.name = 'charcoLuz';
         escena.add(m); f.charco = m;
       }
@@ -120,7 +120,7 @@ export function crearLuces(escena) {
     /** Asigna las luces de la reserva a las fuentes más cercanas al foco. */
     actualizarPuntuales(dt, foco) {
       const glow = 1 - sm(0.12, 0.6, info.solAltura);
-      for (const f of fuentes) if (f.charco) { f.charco.material.opacity = Math.min(0.5, 0.012 * f.intensidad + 0.1) * glow; f.charco.visible = glow > 0.02; f.charco.position.set(f.pos.x, 0.035, f.pos.z); }
+      for (const f of fuentes) if (f.charco) { f.charco.material.opacity = Math.min(0.85, 0.02 * f.intensidad + 0.38) * glow; f.charco.visible = glow > 0.02; f.charco.position.set(f.pos.x, 0.035, f.pos.z); }
       for (const f of fuentes) { const dx = f.pos.x - foco.x, dz = f.pos.z - foco.z; f._d = dx * dx + dz * dz - f.intensidad * 0.5; }
       fuentes.sort((a, b) => a._d - b._d);
       const kf = Math.min(1, dt * 14);

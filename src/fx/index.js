@@ -44,7 +44,7 @@ export function crearFx(juego) {
     efectos = crearEfectos(ctx);
     escombros.alAterrizar = (mat, x, z, tam) => {
       if (mat === 'carne') calcos.calco('sangre', x, z, 0.45 + tam * 1.6, undefined);
-      else if (mat === 'piedra' || mat === 'metal') efectos.polvo({ x, y: 0.1, z }, { escala: 0.3, cantidad: 1 });
+      else if ((mat === 'piedra' || mat === 'metal') && rng() < 0.4) efectos.polvo({ x, y: 0.1, z }, { escala: 0.3, cantidad: 1 });
     };
     if (!juego.render?.luzPuntual) for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffffff, 0, 8, 2); l.visible = true; escena.add(l); luzPropia.push({ luz: l, libre: true }); }
     return true;
@@ -216,7 +216,7 @@ export function crearFx(juego) {
         efectos.piedra(p, { dirX: d.nx, dirZ: d.nz, cantidad: Math.round(4 * sat) });
         efectos.chispas(p, { dirX: d.nx, dirZ: d.nz, cantidad: Math.round(4 * sat), escala: 0.7 });
         if (rng() < 0.6 * sat) efectos.polvo(p, { escala: 0.45, cantidad: 2, color: 0x7a766c });
-        if (rng() < 0.3) escombros.lanzar({ x: p.x, y: p.y, z: p.z, cantidad: 1, material: 'piedra', fuerza: 3, dirX: d.nx, dirZ: d.nz });
+        if (rng() < 0.06) escombros.lanzar({ x: p.x, y: p.y, z: p.z, cantidad: 1, material: 'piedra', fuerza: 3, dirX: d.nx, dirZ: d.nz });
         break;
       case 'energia':
         efectos.plasma(p, { escala: 0.8, color: d.color });
@@ -288,8 +288,8 @@ export function crearFx(juego) {
     const s = d.estructura; if (!s?.pos) return;
     const p = { x: s.pos.x, y: 0.7, z: s.pos.z }, mat = s.material ?? 'madera', r = s.radio ?? 0.8;
     if (mat === 'madera') { efectos.astillas(p, { cantidad: 12, escala: 1.4 }); escombros.lanzar({ x: p.x, y: 0.6, z: p.z, cantidad: 8, material: 'madera', fuerza: 5 }); efectos.polvo(p, { escala: 1.3, cantidad: 6 }); }
-    else if (mat === 'piedra') { efectos.piedra(p, { cantidad: 10, escala: 1.5 }); escombros.lanzar({ x: p.x, y: 0.6, z: p.z, cantidad: 10, material: 'piedra', fuerza: 5.5 }); efectos.polvo(p, { escala: 2, cantidad: 8 }); }
-    else if (mat === 'metal') { efectos.chispas(p, { cantidad: 14, escala: 1.4 }); escombros.lanzar({ x: p.x, y: 0.6, z: p.z, cantidad: 7, material: 'metal', fuerza: 5.5 }); efectos.polvo(p, { escala: 1, cantidad: 3, color: 0x6a665e }); }
+    else if (mat === 'piedra') { efectos.piedra(p, { cantidad: 10, escala: 1.5 }); escombros.lanzar({ x: p.x, y: 0.6, z: p.z, cantidad: 6, material: 'piedra', fuerza: 4.5 }); efectos.polvo(p, { escala: 2, cantidad: 8 }); }
+    else if (mat === 'metal') { efectos.chispas(p, { cantidad: 14, escala: 1.4 }); escombros.lanzar({ x: p.x, y: 0.6, z: p.z, cantidad: 4, material: 'metal', fuerza: 4.5 }); efectos.polvo(p, { escala: 1, cantidad: 3, color: 0x6a665e }); }
     else efectos.polvo(p, { escala: 1.2 * Math.max(1, r), cantidad: 6 });
   });
 

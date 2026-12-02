@@ -40,10 +40,14 @@ const FRAG = /* glsl */`
     float r = length(rp - d * t);
     // un poco más ancho cerca de la cámara (cono suave) para que el hueco no se vea como un tubo
     float R = uRecR * (1.0 + 0.25 * (1.0 - clamp(t, 0.0, 1.0)));
-    rk = max(rk, (1.0 - smoothstep(R * 0.72, R, r)) * (1.0 - smoothstep(0.88, 0.98, t)) * step(0.0, t));
+    rk = max(rk, (1.0 - smoothstep(R * 0.9, R, r)) * (1.0 - smoothstep(0.88, 0.98, t)) * step(0.0, t));
   }
   rk *= rAlt * uRecFuerza;
-  if (rk > 0.002 && rk >= recIgn(gl_FragCoord.xy) * 0.94 + 0.03) discard;
+  // borde corto y fino: el hueco es nítido y el tramado solo ocupa una franja estrecha (sin grano por todo el tejado)
+  if (rk > 0.002) {
+    float dz = fract(dot(floor(gl_FragCoord.xy), vec2(0.7548776662, 0.5698402910)));   // ruido de baja discrepancia a resolución completa
+    if (rk >= mix(0.12, 0.88, dz)) discard;
+  }
 }`;
 
 const parcheados = new WeakSet();

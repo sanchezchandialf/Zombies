@@ -6,21 +6,22 @@ import * as THREE from 'three';
 const MATERIALES = {
   //            color base (lineal aprox.)       rug   met   rebote  dimensiones [min,max] por eje              reposo(s) peso
   madera: { col: [0.30, 0.17, 0.075], var: 0.35, rug: 0.88, met: 0.0, reb: 0.34, dim: [[0.04, 0.09], [0.035, 0.075], [0.22, 0.6]], reposo: 9 },
-  piedra: { col: [0.34, 0.32, 0.29], var: 0.3, rug: 0.96, met: 0.0, reb: 0.26, dim: [[0.1, 0.26], [0.08, 0.2], [0.1, 0.26]], reposo: 11 },
-  metal: { col: [0.42, 0.43, 0.46], var: 0.3, rug: 0.38, met: 0.92, reb: 0.46, dim: [[0.12, 0.3], [0.014, 0.03], [0.1, 0.26]], reposo: 10 },
-  carne: { col: [0.5, 0.025, 0.035], var: 0.4, rug: 0.32, met: 0.0, reb: 0.12, dim: [[0.1, 0.22], [0.07, 0.15], [0.1, 0.24]], reposo: 12 },
+  piedra: { col: [0.2, 0.19, 0.17], var: 0.3, rug: 0.96, met: 0.0, reb: 0.26, dim: [[0.06, 0.16], [0.05, 0.11], [0.06, 0.16]], reposo: 8 },
+  metal: { col: [0.2, 0.2, 0.22], var: 0.3, rug: 0.5, met: 0.8, reb: 0.46, dim: [[0.07, 0.17], [0.014, 0.03], [0.06, 0.15]], reposo: 7 },
+  carne: { col: [0.12, 0.008, 0.012], var: 0.45, rug: 0.9, met: 0.0, reb: 0.08, dim: [[0.05, 0.12], [0.03, 0.07], [0.05, 0.13]], reposo: 14 },
   vidrio: { col: [0.62, 0.82, 0.8], var: 0.15, rug: 0.06, met: 0.05, reb: 0.3, dim: [[0.08, 0.2], [0.008, 0.012], [0.08, 0.2]], reposo: 9 },
 };
 const GRAV = 17;
 
 function geometriaTrozo() {
-  const g = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2);
+  // Icosfera irregular (no una caja): masa orgánica con lóbulos, para vísceras y guijarros.
+  const g = new THREE.IcosahedronGeometry(0.62, 1);
   const p = g.attributes.position;
   const h = (x, y, z) => { let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const k = 0.17;
-    p.setXYZ(i, x + (h(x, y, z) - 0.5) * k, y + (h(y, z, x) - 0.5) * k, z + (h(z, x, y) - 0.5) * k);
+    const k = 0.68 + 0.55 * h(Math.round(x * 40), Math.round(y * 40), Math.round(z * 40));
+    p.setXYZ(i, x * k, y * k * 0.9, z * k * 1.05);
   }
   g.computeVertexNormals();
   return g;
@@ -136,6 +137,7 @@ export function crearEscombros(juego, escena, opciones = {}) {
               q2.setFromUnitVectors(v3, ax.set(0, v3.y >= 0 ? 1 : -1, 0));
               qt.copy(q).premultiply(q2);
               tx[i] = qt.x; ty[i] = qt.y; tz[i] = qt.z; tw[i] = qt.w;
+              if (mat_[i] === 3) sy[i] *= 0.55; // la víscera se aplasta al asentarse
               estado[i] = 2; tm[i] = 0; vx[i] = vz[i] = vy[i] = 0; wx[i] = wy[i] = wz[i] = 0;
             }
           }
