@@ -18,7 +18,7 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
   - [ ] c. Suelos más ricos y con más contraste: chapa de 2050, asfalto de 2000, barro de 1900 🟡
   - [x] d. Limpieza de efectos: cubitos rojos de los trozos de sangre, papelitos grises, nubes de gas planas y opacas 🟢
   - [x] e. Farolas: charco de luz visible de noche 🟢
-  - [ ] f. Ver en foto los vehículos que faltan: caballo, autoblindado, blindado y aerodeslizador 🟢
+  - [x] f. Ver en foto los vehículos que faltan: caballo, autoblindado y aerodeslizador bien; blindado táctico aclarado (casi negro sobre el suelo de 2000) 🟢
 
 ## H2 · Sensación de juego (que se sienta bien al jugar)
 - [ ] 2.1 Revisión de controles: teclado y ratón, mando, apuntado, esquiva 🟡
