@@ -21,10 +21,33 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
   - [x] f. Ver en foto los vehículos que faltan: caballo, autoblindado y aerodeslizador bien; blindado táctico aclarado (casi negro sobre el suelo de 2000) 🟢
 
 ## H2 · Sensación de juego (que se sienta bien al jugar)
-- [ ] 2.1 Revisión de controles: teclado y ratón, mando, apuntado, esquiva 🟡
-- [ ] 2.2 Sensación de impacto: retroceso, parón al golpear, sacudida de cámara, respuesta del zombi al recibir el tiro 🟡
-- [ ] 2.3 Movimiento y colisiones: que no te quedes enganchado en los muros ni en los objetos 🟢
-- [ ] 2.4 Prueba de juego del productor y lista de ajustes 🟢 (te toca a ti)
+Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, retroceso por arma, parón al golpear, empuje del zombi y sacudida de cámara. H2 no es construir: es **medir, afinar y unificar**. Como la sensación no se ve en una foto, cada etapa se verifica con secuencias de fotogramas (tira de 8–12 cuadros), números del bot y, al final, tu prueba.
+
+- [ ] 2.0 Ficha de sensación: inventario de todos los valores (velocidad, aceleración, esquiva, retroceso, parón, sacudida, empuje por familia de arma) en una tabla, con los que chirríen marcados. Base para todo lo demás 🟢
+- [ ] 2.1 Movimiento y colisiones (era 2.3) 🟢
+  - a. Prueba automática de atascos: el jugador recorre muros, esquinas y objetos de los 6 mapas y se mide cuántas veces se queda clavado
+  - b. Deslizamiento suave contra muros y esquinas; radio de choque acorde al dibujo de cada objeto
+  - c. Subir y bajar de vehículos sin quedar dentro de un objeto
+- [ ] 2.2 Controles 🟡
+  - a. Ratón: que la bala vaya exactamente donde está el cursor (altura de apuntado), sin retardo
+  - b. Movimiento: aceleración y frenada (que no patine ni sea robótico)
+  - c. Esquiva: memoria de pulsación, invulnerabilidad clara, recarga visible
+  - d. Mando: zonas muertas, curva del stick, asistencia de apuntado
+  - e. Cambiar de arma y recargar: que se pueda cancelar y que siempre responda
+- [ ] 2.3 Impacto del disparo 🟡
+  - a. Por familia de arma (pistola, fusil, escopeta, ametralladora, explosivo, energía): fogonazo, retroceso de cámara, trazadora y sonido sincronizados
+  - b. Confirmación de impacto: destello del zombi y marca de golpe; parón solo en golpes fuertes y críticos
+  - c. Coherencia entre eras: que un arma de 1800 pese tanto como una de 2050
+- [ ] 2.4 Respuesta del zombi 🟡
+  - a. Reacción al tiro: sacudida, retroceso según el arma, tambaleo con golpes fuertes
+  - b. Muertes con variedad (caída, salir despedido, desmembrar con armas pesadas)
+  - c. Ataques del zombi avisados antes de golpear, para que el daño que recibes se sienta justo
+  - d. Daño recibido: borde rojo, indicador de dirección, parón corto
+- [ ] 2.5 Ritmo de la partida 🟢
+  - a. Cámara lenta breve con el último zombi de la oleada
+  - b. Imán de recogidas, aviso de inicio y fin de oleada, latido con poca vida
+- [ ] 2.6 Ajustes de sensación en opciones: intensidad de sacudida, asistencia de apuntado, parón sí/no (adelanta parte de 6.6) 🟢
+- [ ] 2.7 Tu prueba de juego (la antigua 2.4): lista guiada de 15 minutos por era y formulario corto; con eso armo la lista de ajustes finales 🟢 (te toca a ti)
 
 ## H3 · Equilibrio y progresión
 - [ ] 3.1 Curva de dificultad de los 31 días, medida con el bot: muertes, tiempo por oleada, munición 🟡
