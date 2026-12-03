@@ -1,5 +1,5 @@
 // Catálogo · SUELOS (1024 px; el suelo ocupa el 60 % de la pantalla)
-import { clamp, suave, mezcla, col, blanco, rampa, crearRng, maderaVeta } from './util.js';
+import { clamp, suave, mezcla, col, blanco, rampa, crearRng, maderaVeta, hash01 } from './util.js';
 import { grietas, remaches } from '../texturas.js';
 
 const tmp = [0, 0, 0], tmp2 = [0, 0, 0];
@@ -120,7 +120,7 @@ const tierra = {
 const barro = {
   nombre: 'barro', grupo: 'suelos', tam: 1024, escala: 3,
   descripcion: 'Barro oscuro con rodadas y charcos que reflejan el cielo.',
-  material: { macro: [0.22, 0.05, 0.08], desgaste: 0.15 },
+  material: { macro: [0.36, 0.07, 0.1], desgaste: 0.2 },
   generar(c) {
     const N = c.N, n = c.n, px = (v) => c.px(v);
     const base = c.fbm(4, 6, { warp: { amp: 0.7, freq: 2 } }), fino = c.fbm(40, 3), bl = blanco(N, 4), ru = c.cresta(3, 3, { warp: { amp: 0.4, freq: 2 } }), hum = c.fbm(7, 4);
@@ -312,11 +312,12 @@ const gravilla_via = {
 };
 
 /** Asfalto: seco o mojado (misma estructura; el mojado baja rugosidad y oscurece). */
-function asfalto(c, mojado) {
+function asfalto(c, mojado, rico = false) {
   const N = c.N, n = c.n, px = (v) => c.px(v);
   const bl = blanco(N, 31), bl2 = blanco(N, 32), arido = c.worley(90, { jit: 1 }), mancha = c.fbm(4, 5, { warp: { amp: 0.5, freq: 3 } }), fino = c.fbm(64, 2), desg = c.fbm(2, 3);
-  const grt = grietas(c, { freq: 4, ancho: 0.016, deform: 0.5, zona: 0.4 });
-  const grt2 = grietas(c, { freq: 9, ancho: 0.011, deform: 0.7, zona: 0.4 });
+  const zg = rico ? 0.5 : 0.4;
+  const grt = grietas(c, { freq: 4, ancho: rico ? 0.02 : 0.016, deform: 0.5, zona: zg });
+  const grt2 = grietas(c, { freq: 9, ancho: rico ? 0.013 : 0.011, deform: 0.7, zona: zg });
     const aceite = c.fbm(5, 4, { warp: { amp: 0.7, freq: 3 } });
   const betun = col(0x47474b), piedra = col(0x8a867f), claro = col(0xa09b93);
   for (let i = 0; i < n; i++) {
@@ -325,12 +326,12 @@ function asfalto(c, mojado) {
     const gr = Math.max(grt[i], grt2[i] * 0.6);
     const pm = a * expuesto * (arido.id[i] > 0.35 ? 1 : 0.4);
     mezclaPar(betun, arido.id2[i] > 0.5 ? piedra : claro, pm * (0.55 + arido.id[i] * 0.4), tmp);
-    let k = 0.95 + (bl[i] - 0.5) * 0.4 + (mancha[i] - 0.5) * 0.5 + (fino[i] - 0.5) * 0.15;
+    let k = 0.95 + (bl[i] - 0.5) * 0.4 + (mancha[i] - 0.5) * (rico ? 0.8 : 0.5) + (fino[i] - 0.5) * (rico ? 0.2 : 0.15);
     if (bl2[i] > 0.997) k *= 1.5;
     let r = tmp[0] * k, g = tmp[1] * k, b = tmp[2] * k;
-    // juntas de parcheo: línea más oscura y lisa
-    const junta = 0;
-    r *= 1 - junta * 0.35; g *= 1 - junta * 0.35; b *= 1 - junta * 0.35;
+    // el reasfaltado, las líneas gastadas y las manchas grandes van en la capa de detalle del escenario (aquí se repetirían en rejilla)
+    const junta = 0, kP = rico ? 0.9 + (desg[i] - 0.5) * 0.5 : 1;
+    r *= kP * (1 - junta * 0.5); g *= kP * (1 - junta * 0.5); b *= kP * (1 - junta * 0.5);
     r *= 1 - gr * 0.65; g *= 1 - gr * 0.65; b *= 1 - gr * 0.65;
     const ac = suave(0.62, 0.78, aceite[i]) * 0.5;
     r *= 1 - ac * 0.4; g *= 1 - ac * 0.4; b *= 1 - ac * 0.4;
@@ -348,6 +349,7 @@ function asfalto(c, mojado) {
   c.fuerzaNormal = mojado ? 2.4 : 3; c.cav = [{ r: 2, f: 3 }, { r: 8, f: 1.6 }];
 }
 const asfalto_seco = { nombre: 'asfalto_seco', grupo: 'suelos', tam: 1024, escala: 2.4, descripcion: 'Asfalto de carretera: árido a la vista, grietas finas, juntas de parcheo y manchas de aceite.', material: { macro: [0.2, 0.03, 0.08], desgaste: 0.35 }, generar: (c) => asfalto(c, false) };
+const asfalto_desgastado = { nombre: 'asfalto_desgastado', grupo: 'suelos', tam: 1024, escala: 2.4, descripcion: 'Asfalto de ciudad vieja: más contraste de manchas, grietas anchas y macro-variación fuerte (se repite poco).', material: { macro: [0.36, 0.05, 0.1], desgaste: 0.45 }, generar: (c) => asfalto(c, false, true) };
 const asfalto_mojado = { nombre: 'asfalto_mojado', grupo: 'suelos', tam: 1024, escala: 2.4, descripcion: 'Asfalto empapado: oscuro y brillante, con charcos planos que reflejan neones y cielo.', material: { macro: [0.15, 0.03, 0.05], desgaste: 0.2 }, generar: (c) => asfalto(c, true) };
 
 const hormigon = {
@@ -450,7 +452,7 @@ const baldosa_hospital = {
 const placa_antideslizante = {
   nombre: 'placa_antideslizante', grupo: 'suelos', tam: 1024, escala: 1.6,
   descripcion: 'Chapa de acero estriada con rombos alternos, pintura saltada y suciedad en las ranuras. Admite color.',
-  material: { macro: [0.14, 0.04, 0.12], desgaste: 0.4, props: { envMapIntensity: 1.2 } },
+  material: { macro: [0.3, 0.05, 0.12], desgaste: 0.45, props: { envMapIntensity: 1.2 } },
   generar(c) {
     const N = c.N, n = c.n, px = (v) => c.px(v);
     const cel = 6, T = N / cel;
@@ -472,12 +474,24 @@ const placa_antideslizante = {
       const sup = 0.62 + (fino[i] - 0.5) * 0.3 + (ray[i] - 0.5) * 0.2;
       const pr = 0.92 + (bl[i] - 0.5) * 0.06 + (fino[i] - 0.5) * 0.08;
       let r = mezcla(metal[0] * sup, pintura[0] * pr, pm), g = mezcla(metal[1] * sup, pintura[1] * pr, pm), b2 = mezcla(metal[2] * sup, pintura[2] * pr, pm);
-      const su = clamp((1 - lug) * 0.4 + suave(0.6, 0.9, mancha[i]) * 0.35);
+      // placas de 0,8 m en aparejo trabado: cada una con su tono, juntas oxidadas y borde pelado
+      const PW = N / 2, fila = y >= PW ? 1 : 0, xs = (x + fila * PW / 2) % N, lxp = xs % PW, lyp = y % PW;
+      const dBorde = Math.min(lxp, PW - lxp, lyp, PW - lyp), pid = hash01(Math.floor(xs / PW) + fila * 2, 5, 71);
+      const junta = 1 - suave(px(1.5), px(5), dBorde);
+      const pelado = (1 - suave(px(5), px(30), dBorde)) * (0.35 + 0.65 * des2[i]);
+      const pv2 = Math.max(pv, pelado * 0.9);
+      const pm2 = 1 - pv2;
+      const kp = 0.8 + pid * 0.4;
+      r = mezcla(metal[0] * sup, pintura[0] * pr, pm2) * kp; g = mezcla(metal[1] * sup, pintura[1] * pr, pm2) * kp; b2 = mezcla(metal[2] * sup, pintura[2] * pr, pm2) * kp;
+      const su = clamp((1 - lug) * 0.4 + suave(0.6, 0.9, mancha[i]) * 0.35 + junta * 0.5);
       r = mezcla(r, sucio[0], su * 0.32); g = mezcla(g, sucio[1], su * 0.32); b2 = mezcla(b2, sucio[2], su * 0.32);
+      const ox = clamp(junta * 0.6 + pelado * suave(0.45, 0.8, mancha[i]) * 0.5);   // óxido en juntas y bordes
+      r = mezcla(r, 0.34, ox * 0.7); g = mezcla(g, 0.17, ox * 0.7); b2 = mezcla(b2, 0.08, ox * 0.7);
       poner(c, i, r, g, b2);
-      c.tinte[i] = clamp(pm * (1 - su * 0.5));
-      c.met[i] = pv * (1 - su * 0.6) * 0.95;
-      c.rug[i] = clamp(mezcla(0.4 + (ray[i] - 0.5) * 0.3 + su * 0.35, 0.5 + (fino[i] - 0.5) * 0.15, pm));
+      c.h[i] = mezcla(c.h[i], 0.08, junta * 0.6);
+      c.tinte[i] = clamp(pm2 * (1 - su * 0.5) * (1 - ox));
+      c.met[i] = pv2 * (1 - su * 0.6) * (1 - ox) * 0.95;
+      c.rug[i] = clamp(mezcla(0.4 + (ray[i] - 0.5) * 0.3 + su * 0.35, 0.5 + (fino[i] - 0.5) * 0.15, pm2) + ox * 0.3);
     }
     c.fuerzaNormal = 3.6; c.cav = [{ r: 2, f: 3 }, { r: 8, f: 1.5 }];
   },
@@ -550,4 +564,4 @@ const composite_futurista = {
   },
 };
 
-export default [adoquin, empedrado, tierra, barro, hierba, arena, tablones, gravilla_via, asfalto_seco, asfalto_mojado, hormigon, losas_acera, baldosa_hospital, placa_antideslizante, rejilla, composite_futurista];
+export default [adoquin, empedrado, tierra, barro, hierba, arena, tablones, gravilla_via, asfalto_seco, asfalto_desgastado, asfalto_mojado, hormigon, losas_acera, baldosa_hospital, placa_antideslizante, rejilla, composite_futurista];

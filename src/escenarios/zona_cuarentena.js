@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { ERAS } from '../datos/eras.js';
 import { crearProps } from './zona_cuarentena/props.js';
+import { detalleCuarentena } from './zona_cuarentena/suelo.js';
 import { crearCarteles } from './zona_cuarentena/carteles.js';
 
 const PI = Math.PI;
@@ -15,7 +16,7 @@ const PI = Math.PI;
 export async function construir(juego, kit) {
   const eraIdx = kit.eraIdx ?? 4, era = ERAS[eraIdx];
   const rng = kit.rng(4242);
-  await kit.precargar(['asfalto_seco', 'losas_acera', 'baldosa_hospital', 'hormigon', 'panel_prefabricado', 'cristal_rascacielos', 'acero_cepillado', 'hierro_forjado',
+  await kit.precargar(['asfalto_desgastado', 'losas_acera', 'baldosa_hospital', 'hormigon', 'panel_prefabricado', 'cristal_rascacielos', 'acero_cepillado', 'hierro_forjado',
     'hierro_oxidado', 'goma', 'lona', 'saco_arena', 'rayas_peligro', 'cristal', 'placa_antideslizante', 'rejilla', 'acero_pintado', 'chapa_ondulada', 'marmol', 'yeso', 'tela_asfaltica']);
 
   const P = crearProps(kit), M = P.M;
@@ -25,7 +26,7 @@ export async function construir(juego, kit) {
 
   // ───────────── 1. SUELO ─────────────
   kit.suelo({
-    tam: 160, material: 'asfalto_seco', mezcla: 'losas_acera', mojado: 0.12, semilla: 5, contraste: 2.2,
+    tam: 160, material: 'asfalto_desgastado', mezcla: 'losas_acera', mojado: 0.12, semilla: 5, contraste: 2.2,
     relieve: { amp: 0.02, escala: 20, centroPlano: 70 },
     pintura: (p) => {
       p.fondo(0);
@@ -44,6 +45,8 @@ export async function construir(juego, kit) {
   kit.zona({ circulo: { x: 0, z: 0, r: 14 }, material: 'hormigon', color: 0x8d9ca8, alto: 0.03, borde: { material: 'hormigon', ancho: 0.22, alto: 0.07, color: 0xd9ae1c } });
   zr(-28, -31.4, -18.6, -24, 'marmol', { color: 0x8a96a0, alto: 0.07 });                          // suelo del vestíbulo
   zr(-9.2, 22, 9.2, 28.5, 'hormigon', { color: 0x7f8a93, alto: 0.03 });                           // carril central del control
+
+  detalleCuarentena(kit);   // reasfaltados, grietas, aceite y pintura gastada sobre el asfalto y las losas
 
   // ───────────── 2. MARCAS VIALES ─────────────
   const pintura = (m, x, z, w, d, rot = 0) => L0.anadir(caja(w, 0.02, d, 0.004, 1), m, mx(x, 0.07 + 0.0, z, rot), { uv: false });

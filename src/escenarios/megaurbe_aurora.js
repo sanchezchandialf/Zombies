@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ERAS } from '../datos/eras.js';
+import { detalleMegaurbe } from './megaurbe_aurora/suelo.js';
 
 const CIAN = 0x35e6ff, MAGENTA = 0xff3fd0, VIOLETA = 0x8f5bff, MENTA = 0x3dffc4;
 const PLAZA = { x: 0, z: 6, r: 15 };
@@ -166,6 +167,8 @@ export async function construir(juego, kit) {
   kit.zona({ rect: [-39, -19, -19, -15.6], mat: mat('placa_antideslizante', { color: 0x2d3445 }), alto: 0.03 });
   kit.zona({ rect: [-39.5, 18, -20.5, 21.2], mat: mat('placa_antideslizante', { color: 0x2d3445 }), alto: 0.03 });
   kit.zona({ rect: [26, -28.5, 42, -25], mat: mat('placa_antideslizante', { color: 0x2d3445 }), alto: 0.03 });
+
+  detalleMegaurbe(kit, { plaza: PLAZA, reactor: REACTOR });   // secciones de chapa, óxido, aceite, charcos y bandas gastadas
 
   // neones empotrados en el suelo
   anillo(Lneon, eCsuave, PLAZA.x, PLAZA.z, 12.5, 0.07, 0.05);

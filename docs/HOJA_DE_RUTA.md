@@ -15,7 +15,7 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
 - [ ] 1.4 Corregir lo que salió de 1.1 y 1.2 (ronda 2: ganamos 6/6, media 5,8 contra 2; ninguna es AAA):
   - [x] a. Horda visible en pantalla: aparición en anillo justo fuera del encuadre y mínimo de zombis en juego (media visible 0,2→4,9 día 1; 0,4→4,1 día 26; día 11 sigue flojo, 2,3, por oleadas cortas: es de H3) 🟡
   - [x] b. Hueco de los tejados: fundido suave en lugar del tramado ruidoso 🟢
-  - [ ] c. Suelos más ricos y con más contraste: chapa de 2050, asfalto de 2000, barro de 1900 🟡
+  - [x] c. Suelos más ricos y con más contraste: chapa de 2050 (placas con tono propio, óxido en juntas, manchas suaves), asfalto de 2000 (parches, grietas, aceite, pintura gastada), barro de 1900 (rodadas, charcos, hierba pisada) 🟡
   - [x] d. Limpieza de efectos: cubitos rojos de los trozos de sangre, papelitos grises, nubes de gas planas y opacas 🟢
   - [x] e. Farolas: charco de luz visible de noche 🟢
   - [x] f. Ver en foto los vehículos que faltan: caballo, autoblindado y aerodeslizador bien; blindado táctico aclarado (casi negro sobre el suelo de 2000) 🟢
