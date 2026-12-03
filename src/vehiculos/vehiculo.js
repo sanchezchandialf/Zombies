@@ -6,6 +6,7 @@ import { MODELOS } from './modelos/index.js';
 
 const _v = new THREE.Vector3();
 const PI = Math.PI;
+const dentroMapa = (f, x, z, r) => !f.limites || (x > f.limites.minX + r && x < f.limites.maxX - r && z > f.limites.minZ + r && z < f.limites.maxZ - r);
 const MASCARA_SUELTOS = CAPA.ESTATICO | CAPA.VEHICULO | CAPA.PROP | CAPA.ESTRUCTURA;
 
 export class Vehiculo {
@@ -104,11 +105,16 @@ export class Vehiculo {
         for (const s of lado) {
           const lx = s * off, lz = ll * d.hz;
           const px = this.pos.x + lx * cs + lz * sn, pz = this.pos.z - lx * sn + lz * cs;
-          if (f.libre(px, pz, radioJ, MASCARA_SUELTOS | CAPA.ZOMBI * 0)) { j.teletransportar?.(px, pz); if (expulsado) { const l = Math.hypot(lx, lz) || 1; const k = 5; if (j.cuerpo) { j.cuerpo.vx = lx / l * k * cs; j.cuerpo.vz = -lx / l * k * sn; j.vx = j.cuerpo.vx; j.vz = j.cuerpo.vz; } } hecho = true; break; }
+          if (dentroMapa(f, px, pz, radioJ) && f.libre(px, pz, radioJ, MASCARA_SUELTOS)) { j.teletransportar?.(px, pz); if (expulsado) { const l = Math.hypot(lx, lz) || 1; const k = 5; if (j.cuerpo) { j.cuerpo.vx = lx / l * k * cs; j.cuerpo.vz = -lx / l * k * sn; j.vx = j.cuerpo.vx; j.vz = j.cuerpo.vz; } } hecho = true; break; }
         }
         if (hecho) break;
       }
       if (hecho) break;
+    }
+    if (!hecho && j.teletransportar) {
+      // Ningún lado estaba libre (vehículo pegado a muros u objetos): punto libre más cercano alrededor del vehículo.
+      const p = f.puntoLibre(this.pos.x, this.pos.z, radioJ, MASCARA_SUELTOS, Math.max(d.hx, d.hz) + 8);
+      if (p) j.teletransportar(p.x, p.z);
     }
     this.juego.audio?.reproducir?.('vehiculo_bajar', { x: this.pos.x, z: this.pos.z, volumen: 0.5 });
     this.juego.eventos.emitir('vehiculo:bajar', { vehiculo: this, jugador: j });

@@ -24,7 +24,7 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
 Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, retroceso por arma, parón al golpear, empuje del zombi y sacudida de cámara. H2 no es construir: es **medir, afinar y unificar**. Como la sensación no se ve en una foto, cada etapa se verifica con secuencias de fotogramas (tira de 8–12 cuadros), números del bot y, al final, tu prueba.
 
 - [x] 2.0 Ficha de sensación (en docs/SENSACION.md): inventario de todos los valores (velocidad, aceleración, esquiva, retroceso, parón, sacudida, empuje por familia de arma) en una tabla, con los que chirríen marcados. Base para todo lo demás 🟢
-- [ ] 2.1 Movimiento y colisiones (era 2.3) 🟢
+- [x] 2.1 Movimiento y colisiones (era 2.3) 🟢 (prueba: node pruebas/atascos.mjs; 0 atascos, ya no se atraviesan muros a alta velocidad ni se baja de un vehículo dentro de un objeto)
   - a. Prueba automática de atascos: el jugador recorre muros, esquinas y objetos de los 6 mapas y se mide cuántas veces se queda clavado
   - b. Deslizamiento suave contra muros y esquinas; radio de choque acorde al dibujo de cada objeto
   - c. Subir y bajar de vehículos sin quedar dentro de un objeto

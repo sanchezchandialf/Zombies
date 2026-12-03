@@ -219,7 +219,7 @@ export async function construir(juego, kit) {
       Lneon.anadir(cilindro(0.5, 0.5, 0.1, 14, 0.01), eM, matriz(cx, 3.3, cz), Y());
       Lneon.anadir(cilindro(0.2, 0.2, 2.0, 10, 0.01), eC, matriz(cx, 1.3, cz), Y());
     }
-    kit.pilar(x, z, 8.4, { nombre: 'reactor' });
+    kit.pilar(x, z, 8.9, { nombre: 'reactor' });
     masas.push({ x, z, r: 11.5 });
     kit.luz({ x, y: 9, z: z + 2, color: CIAN, intensidad: 150, distancia: 34 });
   }

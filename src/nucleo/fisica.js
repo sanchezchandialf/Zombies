@@ -16,6 +16,7 @@ export const TODAS = 0xffff;
 export const MASCARA_BALA = CAPA.ESTATICO | CAPA.ZOMBI | CAPA.VEHICULO | CAPA.PROP | CAPA.ESTRUCTURA;
 
 const CELDA = 4;
+const ITER_ASENTAR = 4;
 let _sigId = 1;
 
 export class Cuerpo {
@@ -200,7 +201,13 @@ export class MundoFisico {
   /** Avanza la simulación. Subdivide para evitar atravesar muros a alta velocidad. */
   paso(dt) {
     if (dt <= 0) return;
-    const n = Math.max(1, Math.min(4, Math.ceil(dt / (1 / 120))));
+    // Subpasos: al menos 1/120 s y, además, que ningún cuerpo avance más de ~0,2 m por subpaso (esquivas, vehículos, explosiones:
+    // así no atraviesan muros finos). Tope 12 subpasos.
+    let vmax2 = 0;
+    const din = this.dinamicos;
+    for (let i = 0; i < din.length; i++) { const c = din[i]; const v2 = c.vx * c.vx + c.vz * c.vz; if (v2 > vmax2) vmax2 = v2; }
+    const porVel = Math.ceil(Math.sqrt(vmax2) * dt / 0.2);
+    const n = Math.max(1, Math.min(12, Math.max(Math.ceil(dt / (1 / 120)), porVel)));
     const h = dt / n;
     for (let i = 0; i < n; i++) this._subpaso(h);
   }
@@ -226,6 +233,7 @@ export class MundoFisico {
       const a = din[i];
       if (!a.activo) continue;
       const marca = ++this._marca;
+      a._nc = 0;
       const resolver = (b) => {
         if (b === a || b._m === marca || !b.activo) return;
         b._m = marca;
@@ -234,11 +242,40 @@ export class MundoFisico {
         const dx = b.x - a.x, dz = b.z - a.z, rr = a.rb + b.rb;
         if (dx * dx + dz * dz > rr * rr) return;
         if (!probar(a, b)) return;
+        if (!a.sensor && !b.sensor && !a.estatico) a._nc++;
         this._resolver(a, b, _c.nx, _c.nz, _c.pen);
       };
       const x0 = a.x - a.rb, z0 = a.z - a.rb, x1 = a.x + a.rb, z1 = a.z + a.rb;
       this._rejEst.consultar(x0, z0, x1, z1, resolver);
       this._rejDin.consultar(x0, z0, x1, z1, resolver);
+      // Varios contactos a la vez (rincones, entre dos objetos): resolver uno empuja contra el otro. Se repite solo contra lo
+      // estático, que es lo que no cede, hasta que el cuerpo queda fuera de todo; sin esto vibraba unos milímetros en los rincones.
+      if (a._nc >= 2 && !a.sensor) this._asentar(a);
+    }
+  }
+
+  /** Repite la resolución contra estáticos (máx. ITER_ASENTAR pasadas) para que un cuerpo atrapado en un rincón quede estable. */
+  _asentar(a) {
+    for (let it = 0; it < ITER_ASENTAR; it++) {
+      let hubo = false;
+      const marca = ++this._marca;
+      const resolver = (b) => {
+        if (b._m === marca || !b.activo || !b.estatico || b.sensor) return;
+        b._m = marca;
+        if (!(a.capa & b.mascara) || !(b.capa & a.mascara)) return;
+        const dx = b.x - a.x, dz = b.z - a.z, rr = a.rb + b.rb;
+        if (dx * dx + dz * dz > rr * rr) return;
+        if (!probar(a, b) || _c.pen < 1e-4) return;
+        hubo = true;
+        // solo corrección de posición y de velocidad (sin avisar otra vez a los dueños: ya se avisó en la primera pasada)
+        const nx = _c.nx, nz = _c.nz, k = _c.pen * a.rigidez;
+        a.x -= nx * k; a.z -= nz * k;
+        const vn = a.vx * nx + a.vz * nz;
+        if (vn > 0) { a.vx -= nx * vn; a.vz -= nz * vn; }
+      };
+      if (a.forma === 'caja') a._actualizarLimite();
+      this._rejEst.consultar(a.x - a.rb, a.z - a.rb, a.x + a.rb, a.z + a.rb, resolver);
+      if (!hubo) break;
     }
   }
 
@@ -388,6 +425,28 @@ export class MundoFisico {
     const lista = this.enCirculo(x, z, r, mascara, []);
     for (const c of lista) { if (c.sensor) continue; if (probar(sonda, c)) return false; }
     return true;
+  }
+
+  /**
+   * Punto libre más cercano a (x,z) para un círculo de radio r (bajar de un vehículo, reaparecer, colocar objetos).
+   * Busca en anillos crecientes hasta `maxR` m, respetando los límites del mapa; prefiere el punto más próximo al origen.
+   * Devuelve {x,z} o null si no hay hueco.
+   */
+  puntoLibre(x, z, r, mascara = CAPA.ESTATICO | CAPA.VEHICULO | CAPA.PROP | CAPA.ESTRUCTURA, maxR = 8) {
+    const lim = this.limites;
+    const ok = (px, pz) => (!lim || (px > lim.minX + r && px < lim.maxX - r && pz > lim.minZ + r && pz < lim.maxZ - r)) && this.libre(px, pz, r, mascara);
+    if (ok(x, z)) return { x, z };
+    const paso = Math.max(0.15, r * 0.4);
+    for (let d = paso; d <= maxR; d += paso) {
+      const n = Math.max(8, Math.ceil((Math.PI * 2 * d) / paso));
+      let mejor = null;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+        if (ok(px, pz)) { mejor = { x: px, z: pz }; break; }
+      }
+      if (mejor) return mejor;
+    }
+    return null;
   }
 
   /** Empuje radial (explosiones). `fuerza` = impulso en N·s en el centro; decae linealmente con la distancia. */
