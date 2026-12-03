@@ -3,7 +3,9 @@ export const AJUSTE = {
   radio: 0.42, masa: 80, altura: 1.8,
   // Movimiento: aceleración y frenada altas para un control seco; por encima de `exceso`×vel. máx. (explosiones,
   // empujes, esquiva) la velocidad se disipa de forma exponencial en vez de frenar en seco.
-  acel: 72, freno: 100, exceso: 1.22, disipacion: 6.5,
+  // Tiempos (no aceleraciones) para que todos los roles se sientan igual de secos: a 95 % de la velocidad máxima en `tArranque`,
+  // a ≤ 5 % en `tFrenada`. Objetivo cenital ágil: arrancar 0,08–0,15 s, frenar 0,06–0,12 s (antes: freno fijo de 100 m/s² = 0,05 s).
+  tArranque: 0.09, tFrenada: 0.08, exceso: 1.22, disipacion: 6.5,
   giro: 32, giroPesado: 15, giroDemoledor: 11,
   // Penalizaciones de velocidad
   atras: 0.22,                       // hasta −22 % al ir de espaldas a la mira
@@ -13,6 +15,9 @@ export const AJUSTE = {
   esquiva: { distancia: 4.4, duracion: 0.3, curva: 1.6, enfriamiento: 0.95, buffer: 0.18, extra: 0.05 },
   // Armas
   cambioArma: 0.26, bufferDisparo: 0.13, autoRecarga: 0.25,
+  // Memoria de pulsación (s): recargar, cambiar de arma y disparar pedidos durante una esquiva, el cambio de arma o un golpe se
+  // ejecutan al quedar libre. Cubre la esquiva (0,3 s) y el cambio de arma (0,26 s) enteros.
+  memoria: 0.4,
   lanzarEnfriamiento: 0.55, lanzarMin: 1.6,
   // Reanimación
   reanimarRadio: 1.9, reanimarTiempo: 3, reanimarMedica: 0.3, reanimarVida: 0.45, reanimarInvuln: 2.2,

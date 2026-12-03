@@ -73,6 +73,8 @@ export class Jugador {
     this.armas = []; this.armaIdx = 0; this.arma = null;
     this.modelos = [null, null];
     this.cambioT = 0; this.bufDisparo = 0; this.autoRecargaT = 0;
+    this.pend = { recargar: 0, ranura: -1, ranuraT: 0, cambiar: 0, cambiarT: 0 };   // pulsaciones pedidas con el jugador ocupado (s que les quedan)
+    this.distApuntado = 18;   // m hasta el punto de mira sobre el suelo (lo lee el combate para las armas con parábola)
     this.arrojadizas = rol.equipo.arrojadizas ?? 0; this.arrojadizasMax = this.arrojadizas;
     this.lanzarCd = 0; this.cargandoLanzar = false; this.destinoLanzar = { x: 0, z: 0, valido: false };
     this._marcador = null;
@@ -413,6 +415,8 @@ export class Jugador {
     this.cuerpoT = Math.max(0, this.cuerpoT - dt);
     this.derribadoT = Math.max(0, this.derribadoT - dt);
     this.autoRecargaT = Math.max(0, this.autoRecargaT - dt);
+    this.bufDisparo = Math.max(0, this.bufDisparo - dt);
+    const pe = this.pend; pe.recargar = Math.max(0, pe.recargar - dt); pe.ranuraT = Math.max(0, pe.ranuraT - dt); pe.cambiarT = Math.max(0, pe.cambiarT - dt);
     this._avisoT = Math.max(0, this._avisoT - dt);
     if (this.dios && this.vida < this.vidaMax) this.vida = this.vidaMax;
     for (let i = this.retardos.length - 1; i >= 0; i--) {
@@ -457,6 +461,17 @@ export class Jugador {
 
     if (it.pausa) { /* la gestiona la entrada */ }
     const incapacitado = this.derribadoT > 0;
+    // Nada se pierde: las pulsaciones de recargar, cambiar de arma y disparar llegadas durante la esquiva, el cambio de arma o
+    // un golpe se recuerdan `memoria` s y se ejecutan en _acciones al quedar libre.
+    if (it.recargar) pe.recargar = AJUSTE.memoria;
+    if (it.ranura >= 0) { pe.ranura = it.ranura; pe.ranuraT = AJUSTE.memoria; }
+    else if (it.cambiar) { pe.cambiar = it.cambiar; pe.cambiarT = AJUSTE.memoria; }
+    if (it.disparoPulsado) this.bufDisparo = (this.esq.activa || incapacitado || this.cambioT > 0 || this.cuerpoT > 0.08) ? AJUSTE.memoria : AJUSTE.bufferDisparo;
+    this.apuntando.x = it.apuntar.x; this.apuntando.z = it.apuntar.z;   // la mira que dibuja el HUD con mando
+    {
+      const as = it.apuntarSuelo ?? it.apuntar, dx = as.x - this.pos.x, dz = as.z - this.pos.z;
+      this.distApuntado = Math.max(3, Math.hypot(dx, dz));
+    }
     if (!incapacitado) {
       if (it.habilidad) this.usarHabilidad();
       if (it.esquivar) this.esq.buffer = AJUSTE.esquiva.buffer;
@@ -573,6 +588,7 @@ export class Jugador {
       if (this.lungeT > 0) { this.lungeT -= dt; }
 
       const vm = Math.hypot(this.vx, this.vz);
+      const vref = Math.max(this.rol.velocidad * (this.mods.velocidad ?? 1), 0.1);   // sin estados ni derribo: la frenada no depende de ellos
       const tope = Math.max(vmaxBase, 0.1) * AJUSTE.exceso;
       if (vm > tope) {
         // Velocidad por encima de la normal (impulso, explosión): se disipa suavemente hacia la deseada.
@@ -582,7 +598,7 @@ export class Jugador {
         const dx = tx - this.vx, dz = tz - this.vz, d = Math.hypot(dx, dz);
         if (d > 1e-5) {
           const acelera = Math.hypot(tx, tz) > vm;
-          const paso = (acelera ? AJUSTE.acel : AJUSTE.freno) * dt;
+          const paso = (vref / (acelera ? AJUSTE.tArranque : AJUSTE.tFrenada)) * dt;
           if (d <= paso) { this.vx = tx; this.vz = tz; } else { this.vx += (dx / d) * paso; this.vz += (dz / d) * paso; }
         }
       }
@@ -632,20 +648,18 @@ export class Jugador {
 
   _acciones(dt, it) {
     const juego = this.juego, c = juego.combate;
-    // Cambio de arma
-    if (it.ranura >= 0 && it.ranura < this.armas.length) this.cambiarArma(it.ranura);
-    else if (it.cambiar) this.cambiarArma(this.armaIdx + (it.cambiar > 0 ? 1 : -1));
-
-    // Recarga manual
+    // Cambio de arma (cancela la recarga en curso) y recarga manual, con la memoria de pulsación de actualizar()
+    const pe = this.pend;
+    if (pe.ranuraT > 0) { pe.ranuraT = 0; if (pe.ranura < this.armas.length) this.cambiarArma(pe.ranura); }
+    else if (pe.cambiarT > 0) { pe.cambiarT = 0; this.cambiarArma(this.armaIdx + (pe.cambiar > 0 ? 1 : -1)); }
     const inst = this.arma;
-    if (it.recargar && inst && !inst.recargando && this.cambioT <= 0) this._recargar(inst);
+    if (pe.recargar > 0 && inst && this.cambioT <= 0) { pe.recargar = 0; if (!inst.recargando) this._recargar(inst); }
 
     // Arrojadiza y cuerpo a cuerpo
     this._arrojadiza(dt, it);
     this._cuerpoACuerpo(dt, it);
 
     // Disparo
-    if (it.disparoPulsado) this.bufDisparo = AJUSTE.bufferDisparo; else this.bufDisparo = Math.max(0, this.bufDisparo - dt);
     if (inst && this.cambioT <= 0 && !this.cargandoLanzar && this.cuerpoT <= 0.08) {
       const auto = inst.def?.auto;
       const reciente = it.disparoPulsado || (!auto && this.bufDisparo > 0);
@@ -657,7 +671,10 @@ export class Jugador {
         this.disparandoT = 0.28; this.bufDisparo = 0;
         this._accionar('disparar');
         this.comp.alDisparo?.(this);
-      } else if (it.disparar && inst.municion <= 0 && !inst.recargando) this._recargar(inst);
+      } else if (inst.municion <= 0) {
+        this.bufDisparo = 0;                  // un clic con el cargador vacío no se arrastra (evita repetir el aviso de «vacía»)
+        if (it.disparar && !inst.recargando) this._recargar(inst);
+      }
       // Recarga automática
       if (inst.municion <= 0 && !inst.recargando && this.autoRecargaT <= 0) this._recargar(inst);
     }
@@ -704,7 +721,8 @@ export class Jugador {
     if (!this.cargandoLanzar) return;
     // Destino acotado al alcance del arma.
     const it0 = it, d = this.destinoLanzar;
-    let dx = it0.apuntar.x - this.pos.x, dz = it0.apuntar.z - this.pos.z;
+    const suelo = it0.apuntarSuelo ?? it0.apuntar;      // lo que se lanza cae al suelo: se apunta al suelo, no a la altura del pecho
+    let dx = suelo.x - this.pos.x, dz = suelo.z - this.pos.z;
     const dd = Math.hypot(dx, dz) || 1, alc = Math.max(AJUSTE.lanzarMin, Math.min(dd, def.alcance ?? 16));
     d.x = this.pos.x + (dx / dd) * alc; d.z = this.pos.z + (dz / dd) * alc; d.valido = true;
     this._mostrarMarcador(d.x, d.z, def.radio ?? 3);

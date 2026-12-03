@@ -23,12 +23,12 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
 ## H2 · Sensación de juego (que se sienta bien al jugar)
 Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, retroceso por arma, parón al golpear, empuje del zombi y sacudida de cámara. H2 no es construir: es **medir, afinar y unificar**. Como la sensación no se ve en una foto, cada etapa se verifica con secuencias de fotogramas (tira de 8–12 cuadros), números del bot y, al final, tu prueba.
 
-- [ ] 2.0 Ficha de sensación: inventario de todos los valores (velocidad, aceleración, esquiva, retroceso, parón, sacudida, empuje por familia de arma) en una tabla, con los que chirríen marcados. Base para todo lo demás 🟢
+- [x] 2.0 Ficha de sensación (en docs/SENSACION.md): inventario de todos los valores (velocidad, aceleración, esquiva, retroceso, parón, sacudida, empuje por familia de arma) en una tabla, con los que chirríen marcados. Base para todo lo demás 🟢
 - [ ] 2.1 Movimiento y colisiones (era 2.3) 🟢
   - a. Prueba automática de atascos: el jugador recorre muros, esquinas y objetos de los 6 mapas y se mide cuántas veces se queda clavado
   - b. Deslizamiento suave contra muros y esquinas; radio de choque acorde al dibujo de cada objeto
   - c. Subir y bajar de vehículos sin quedar dentro de un objeto
-- [ ] 2.2 Controles 🟡
+- [x] 2.2 Controles 🟡 (prueba: node pruebas/controles.test.mjs, 38/38; falta el indicador de recarga de la esquiva en el HUD)
   - a. Ratón: que la bala vaya exactamente donde está el cursor (altura de apuntado), sin retardo
   - b. Movimiento: aceleración y frenada (que no patine ni sea robótico)
   - c. Esquiva: memoria de pulsación, invulnerabilidad clara, recarga visible

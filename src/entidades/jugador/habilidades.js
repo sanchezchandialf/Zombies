@@ -65,7 +65,8 @@ const medico = {
     const h = j.habilidad, def = h.def;
     // Se lanza al punto de mira (hasta 11 m): la nube se coloca donde haga falta, también sobre ella misma.
     const it = j.intencion;
-    let dx = it.apuntar.x - j.pos.x, dz = it.apuntar.z - j.pos.z;
+    const suelo = it.apuntarSuelo ?? it.apuntar;
+    let dx = suelo.x - j.pos.x, dz = suelo.z - j.pos.z;
     const d = Math.hypot(dx, dz) || 1;
     const alc = Math.min(d, 11);
     const x = j.pos.x + (dx / d) * alc, z = j.pos.z + (dz / d) * alc;

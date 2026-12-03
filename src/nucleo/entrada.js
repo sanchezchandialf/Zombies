@@ -23,7 +23,8 @@ import { amortiguar, difAngulo, girarHacia } from './util.js';
 export function intencionVacia() {
   return {
     moverX: 0, moverZ: 0,            // −1..1 en ejes del mundo (+X derecha, +Z hacia la cámara/abajo en pantalla)
-    apuntar: { x: 0, z: 0 },         // punto del mundo al que apunta (ratón; con mando, el objetivo asistido o un punto al frente)
+    apuntar: { x: 0, z: 0 },         // punto del mundo al que apunta (ratón: el zombi bajo el cursor o el suelo a ALTURA_APUNTADO; mando: objetivo asistido o punto al frente)
+    apuntarSuelo: { x: 0, z: 0 },    // punto del SUELO (y = 0) bajo el cursor: destino de lo que cae al suelo (arrojadizas, nubes). Con mando = apuntar
     dirApuntar: { x: 0, z: 1 },      // dirección normalizada de apuntado (siempre válida)
     usaMando: false,
     disparar: false, disparoPulsado: false,   // mantenido · flanco
@@ -50,10 +51,16 @@ const SIN_DESPLAZAR = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Ar
 // Sticks: zona muerta radial reescalada + respuesta no lineal (control fino cerca del centro, tope antes del borde físico).
 const ZONA_MUERTA_MOVER = 0.16, ZONA_MUERTA_APUNTAR = 0.24, ZONA_EXTERIOR = 0.94, CURVA_MOVER = 1.6;
 const UMBRAL_GATILLO = 0.22;
+// Ratón: el cursor es un rayo de cámara. La bala viaja en el plano del suelo, así que hay que decidir a qué altura «está» lo apuntado.
+//  · Si el rayo atraviesa el cilindro de un zombi (pies, pecho o cabeza da igual) se apunta a su eje: error 0 a cualquier altura.
+//  · Si no, se corta con el plano y = ALTURA_APUNTADO (tobillo-rodilla): suelo y objetos bajos quedan a ≤ 0,21 m con cámara a 55°.
+export const ALTURA_APUNTADO = 0.3;
+const MARGEN_CURSOR = 0.12;    // m: holgura del cilindro del zombi bajo el cursor
 // Asistencia de apuntado (solo mando).
 const ASIST_CONO = 0.26;       // rad: semiángulo en el que un zombi «atrae» la mira
 const ASIST_ALCANCE = 34;      // m
 const ASIST_RAPIDEZ = 14;      // 1/s: suavizado del tirón
+const ASIST_MAX = 0.157;       // rad (9°): el tirón nunca le quita más al jugador, ni siquiera con un zombi pegado
 
 function crudoVacio() {
   const c = { mx: 0, mz: 0, apX: 0, apZ: 0, apMag: 0, cambiar: 0, ranura: -1, activo: false, b: {}, l: {} };
@@ -122,7 +129,7 @@ export function crearEntrada(juego) {
   const apunt = [{ cruda: 0, desvio: 0, quieto: 9, objetivo: null }, { cruda: 0, desvio: 0, quieto: 9, objetivo: null }];
   const mandoDe = [null, null];
   const vib = [{ hasta: 0, fuerza: 0 }, { hasta: 0, fuerza: 0 }];
-  const _p = new THREE.Vector3();
+  const _p = new THREE.Vector3(), _s = new THREE.Vector3();
   const mandos = [];
   let tPrevio = ahoraReal(), tImpacto = 0, tBaja = 0, cursorPuesto = null;
   const cursores = {};
@@ -273,7 +280,8 @@ export function crearEntrada(juego) {
     if (mejor && juego.fisica?.lineaLibre && !juego.fisica.lineaLibre(px, pz, mejor.pos.x, mejor.pos.z)) mejor = null;
     ap.objetivo = mejor;
     if (!mejor) return 0;
-    return mejorDesvio * api.asistencia * (1 - 0.6 * (mejorEfectivo / ASIST_CONO));
+    const tiron = mejorDesvio * api.asistencia * (1 - 0.6 * (mejorEfectivo / ASIST_CONO));
+    return Math.max(-ASIST_MAX, Math.min(ASIST_MAX, tiron));
   }
 
   function apuntarConMando(i, it, c, dt) {
@@ -295,6 +303,36 @@ export function crearEntrada(juego) {
     const px = j ? j.pos.x : 0, pz = j ? j.pos.z : 0;
     if (ap.objetivo) { it.apuntar.x = ap.objetivo.pos.x; it.apuntar.z = ap.objetivo.pos.z; }
     else { const d = 5 + 6 * c.apMag; it.apuntar.x = px + it.dirApuntar.x * d; it.apuntar.z = pz + it.dirApuntar.z * d; }
+    it.apuntarSuelo.x = it.apuntar.x; it.apuntarSuelo.z = it.apuntar.z;
+  }
+
+  /**
+   * Zombi bajo el cursor: el rayo de cámara (dos puntos, a y = 0 y a y = 1,8) frente al cilindro de cada zombi vivo.
+   * Devuelve el más cercano a la cámara (el que entra por más arriba) o null.
+   */
+  function zombiBajoCursor(a, b) {
+    const zs = juego.zombis;
+    const ex = b.x - a.x, ez = b.z - a.z;           // xz del rayo en función de t = y / 1,8
+    let mejor = null, mejorY = -1;
+    for (let k = 0; k < zs.length; k++) {
+      const z = zs[k];
+      if (!z || !z.vivo || !z.pos) continue;
+      const h = z.visual?.altura ?? 1.8, r = (z.radio || 0.45) + MARGEN_CURSOR;
+      const t1 = h / 1.8, dx = ex * t1, dz = ez * t1;               // segmento xz entre y = 0 e y = h
+      const fx = a.x - z.pos.x, fz = a.z - z.pos.z;
+      const A = dx * dx + dz * dz, B = fx * dx + fz * dz, C = fx * fx + fz * fz - r * r;
+      let tEntrada;
+      if (A < 1e-9) { if (C > 0) continue; tEntrada = 1; }            // cámara casi cenital: basta estar dentro del círculo
+      else {
+        const disc = B * B - A * C; if (disc < 0) continue;
+        const s = Math.sqrt(disc), u1 = (-B - s) / A, u2 = (-B + s) / A;
+        if (u2 < 0 || u1 > 1) continue;
+        tEntrada = Math.min(1, u2);
+      }
+      const y = tEntrada * h;
+      if (y > mejorY) { mejorY = y; mejor = z; }
+    }
+    return mejor;
   }
 
   function apuntarConRaton(i, it) {
@@ -304,7 +342,13 @@ export function crearEntrada(juego) {
     let hecho = false;
     if (raton.valido && juego.render?.puntoEnSuelo) {
       let p = null;
-      try { p = juego.render.puntoEnSuelo(raton.x, raton.y, 1.2, _p); } catch { p = null; }
+      try {
+        const suelo = juego.render.puntoEnSuelo(raton.x, raton.y, 0, _s);
+        if (suelo && Number.isFinite(suelo.x) && Number.isFinite(suelo.z)) { it.apuntarSuelo.x = suelo.x; it.apuntarSuelo.z = suelo.z; }
+        const alto = juego.render.puntoEnSuelo(raton.x, raton.y, 1.8, _p);
+        const zb = juego.zombis.length ? zombiBajoCursor(suelo, alto) : null;
+        p = zb ? zb.pos : juego.render.puntoEnSuelo(raton.x, raton.y, ALTURA_APUNTADO, _p);
+      } catch { p = null; }
       if (p && Number.isFinite(p.x) && Number.isFinite(p.z)) {
         it.apuntar.x = p.x; it.apuntar.z = p.z;
         const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz);
@@ -312,7 +356,7 @@ export function crearEntrada(juego) {
         hecho = true;
       }
     }
-    if (!hecho) { it.apuntar.x = px + it.dirApuntar.x * 8; it.apuntar.z = pz + it.dirApuntar.z * 8; }
+    if (!hecho) { it.apuntar.x = px + it.dirApuntar.x * 8; it.apuntar.z = pz + it.dirApuntar.z * 8; it.apuntarSuelo.x = it.apuntar.x; it.apuntarSuelo.z = it.apuntar.z; }
     ap.desvio = 0;
   }
 
@@ -328,6 +372,7 @@ export function crearEntrada(juego) {
       if (s.dirApuntar) { const d = Math.hypot(s.dirApuntar.x, s.dirApuntar.z) || 1; it.dirApuntar.x = s.dirApuntar.x / d; it.dirApuntar.z = s.dirApuntar.z / d; }
       it.apuntar.x = px + it.dirApuntar.x * 8; it.apuntar.z = pz + it.dirApuntar.z * 8;
     }
+    it.apuntarSuelo.x = it.apuntar.x; it.apuntarSuelo.z = it.apuntar.z;
     ap.cruda = Math.atan2(it.dirApuntar.x, it.dirApuntar.z); ap.desvio = 0;
   }
 
