@@ -29,6 +29,10 @@ Shooter cenital de supervivencia por oleadas contra zombis, de 1800 a 2100, en T
 ## Pruebas
 - Tests unitarios: `node pruebas/<modulo>.test.mjs` (combate, director, zombis…).
 - Bot sin dibujar: `node pruebas/captura.mjs "<url>" /tmp/x.png --espera 15000 --eval "import('/pruebas/bot.js').then(m=>m.correr({segundos:90}))"`; maratón 1→31 con `matarCada:20, segundos:900`.
+- Regresión visual (objetivo 1.3): `node pruebas/regresion.mjs` captura 1 escena determinista por era (días 1,6,11,16,21,26; Math.random sembrado y reloj/rAF falsos, 240 pasos de 1/30 s, hora 0.2, build aislado en puerto 4190) y la compara con `pruebas/regresion/referencia/` (ruido entre ejecuciones: 0 bit a bit salvo día 11 (media ≤0,3)). ~2,5 min las 6 eras.
+  - Salida: `pruebas/regresion/informe.html` (referencia | actual | diferencia + tabla verde/amarillo/rojo: % píxeles cambiados, diferencia media, luminancia, contraste, saturación, draw calls/triángulos/programas). Código de salida 1 si alguna era está en rojo, 3 si faltan referencias.
+  - `--dias 1,11` solo algunas eras · `--aceptar` promueve actual → referencia (tras un cambio visual intencionado; haz antes una pasada y revisa el informe; sube también `referencia.json`) · `--perturbar "js"` ejecuta js antes de la foto final (prueba de detección) · `--puerto N`, `--construir`.
+  - Úsalo tras tocar render, materiales, escenarios o iluminación; `actual/` está en .gitignore, `referencia/` y `referencia.json` se versionan.
 
 ## Herramienta Three.js (plugin parallax-threejs)
 - El proxy está en `http://localhost:9222`, que reenvía a 5173. Abre ahí la página con playwright-mcp.

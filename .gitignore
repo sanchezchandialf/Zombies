@@ -6,3 +6,5 @@ dist/
 node_modules/
 pruebas/capturas/
 pruebas/referencia/
+pruebas/regresion/actual/
+pruebas/regresion/informe.html

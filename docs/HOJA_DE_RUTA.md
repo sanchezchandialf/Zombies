@@ -11,7 +11,7 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
 ## H1 · Calidad visual cerrada
 - [x] 1.1 Ronda ciega 2: fotos con el bot disparando y un solo revisor para las seis eras 🟢
 - [x] 1.2 Verificar en foto lo pendiente: granada, farolas y los vehículos no revisados (caballo, autoblindado, blindado, aerodeslizador) 🟢
-- [ ] 1.3 Banco de regresión visual: una foto de referencia por era y aviso automático si algo empeora 🟡
+- [x] 1.3 Banco de regresión visual: `node pruebas/regresion.mjs`, 6 eras en ~2,5 min, verde/amarillo/rojo e informe 🟡
 - [ ] 1.4 Corregir lo que salió de 1.1 y 1.2 (ronda 2: ganamos 6/6, media 5,8 contra 2; ninguna es AAA):
   - [x] a. Horda visible en pantalla: aparición en anillo justo fuera del encuadre y mínimo de zombis en juego (media visible 0,2→4,9 día 1; 0,4→4,1 día 26; día 11 sigue flojo, 2,3, por oleadas cortas: es de H3) 🟡
   - [x] b. Hueco de los tejados: fundido suave en lugar del tramado ruidoso 🟢
@@ -98,5 +98,5 @@ Estado actual: beta jugable publicada en https://era-z.vercel.app. Seis eras, 31
 - [x] A. `CLAUDE.md` con las reglas comunes y el flujo de fotos 🟢
 - [x] B. Script `pruebas/foto-aislada.sh`: build aislado compartido y opción de bot disparando 🟢
 - [x] C. Revisor a ciegas único en Sonnet 🟢
-- [ ] D. Regresión visual con la herramienta de Three.js (es el objetivo 1.3) 🟡
+- [x] D. Regresión visual (hecha en 1.3, con Chromium propio en lugar del plugin) 🟡
 - [ ] E. Que la herramienta de Three.js vea la escena principal y no solo la pasada final 🟢 (investigación)
