@@ -1,5 +1,5 @@
 // Banco de regresión visual de ERA Z: una escena determinista por era, comparada con una referencia.
-// Uso: node pruebas/regresion.mjs [--dias 1,11] [--aceptar] [--puerto 4190] [--perturbar "js"] [--pasos 240]
+// Uso: node pruebas/regresion.mjs [--dias 1,11] [--aceptar] [--puerto 4190] [--perturbar "js"] [--pasos 90]
 //   (sin opciones)  captura las 6 eras → pruebas/regresion/actual/, compara con referencia/, escribe informe.html
 //   --aceptar       promueve actual → referencia (con las eras indicadas en --dias, o todas)
 //   --perturbar js  ejecuta js en la página justo antes de la foto final (para probar que detecta cambios)
@@ -22,7 +22,7 @@ const PUERTO = +(op('puerto', process.env.PUERTO || 4190));
 const TODAS = [1, 6, 11, 16, 21, 26];
 const NOMBRES = { 1: '1800', 6: '1850', 11: '1900', 16: '1950', 21: '2000', 26: '2050' };
 const DIAS = op('dias') ? op('dias').split(',').map(Number) : TODAS;
-const PASOS = +op('pasos', 240);          // pasos de 1/30 s tras empezar la partida (8 s de simulación)
+const PASOS = +op('pasos', 90);          // pasos de 1/30 s tras empezar la partida (3 s de simulación)
 const HORA = +op('hora', 0.2);            // hora del día fija (0 amanecer · 0.25 mediodía · 0.5 atardecer)
 const PERTURBAR = op('perturbar', process.env.PERTURBAR || '');
 const D = path.join(RAIZ, 'pruebas/regresion');
@@ -52,7 +52,7 @@ if (flag('construir') || hayCambios()) {
   console.log(`[regresion] construyendo build aislado en ${dir}…`);
   spawnSync('pkill', ['-f', `vite preview --outDir ${dir}`]);
   fs.rmSync(dir, { recursive: true, force: true });
-  const b = spawnSync('npx', ['vite', 'build', '--outDir', dir, '--emptyOutDir'], { cwd: RAIZ, encoding: 'utf8' });
+  const b = spawnSync('npx', ['vite', 'build', '--config', 'pruebas/regresion.vite.mjs', '--outDir', dir, '--emptyOutDir'], { cwd: RAIZ, encoding: 'utf8' });
   if (b.status !== 0) { console.error('[regresion] el build falló:\n' + (b.stdout + b.stderr).slice(-600)); process.exit(2); }
   fs.cpSync(path.join(RAIZ, 'pruebas'), path.join(dir, 'pruebas'), { recursive: true });
   fs.writeFileSync(sello, '');
@@ -67,11 +67,14 @@ if (!(await servidorVivo())) {
 const INIT = `(() => {
   let s = 0x9e3779b9 >>> 0;
   Math.random = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Chromium inventa un movimiento de ratón en (0,0) al alternar entre páginas: el jugador giraría hacia la esquina.
+  for (const t of ['mousemove', 'pointermove', 'mouseover', 'mouseenter', 'pointerenter']) window.addEventListener(t, (e) => e.stopImmediatePropagation(), true);
   let reloj = 1000;
   performance.now = () => reloj; Date.now = () => 1.7e12 + reloj;
   let cola = [];
   window.requestAnimationFrame = (f) => { cola.push(f); return cola.length; };
   window.cancelAnimationFrame = () => {};
+  window.__sembrar = () => { s = 0x9e3779b9 >>> 0; };
   window.__fijar = (ms) => { reloj = ms; };
   window.__bombear = (n, ms) => { for (let i = 0; i < n; i++) { reloj += ms; const c = cola; cola = []; for (const f of c) { try { f(reloj); } catch (e) { console.error(e); } } } return cola.length; };
 })();`;
@@ -92,9 +95,11 @@ async function capturar(nav, dia, perturbar) {
     }
     const J = window.juego, R = J.render.renderer, dib = R.render; R.render = () => {};
     // Reloj y tiempo de simulación absolutos: el nº de cuadros de carga (variable) no afecta al resultado.
-    window.__fijar(1e6); J._ultimo = 1e6;
-    let guarda = 0;
-    while (J.tiempo.ahora < PASOS / 30 - 1e-6 && guarda++ < PASOS * 4) window.__bombear(1, 1000 / 30);
+    // El azar también: durante la carga pasa un nº variable de cuadros (texturas en trabajadores, compilación en paralelo).
+    window.__sembrar(); window.__fijar(1e6); J._ultimo = 1e6;
+    J.tiempo.ahora = J.tiempo.real = 60; J.render.camaraJuego.reiniciarBalanceo?.();
+    window.__bombear(PASOS, 1000 / 30);
+    J.detener(); for (let i = 0; i < 240; i++) J.render.actualizar();   // la cámara y la luz terminan de asentarse
     R.render = dib;
     return 'ok';
   }, { PASOS });
@@ -165,11 +170,11 @@ if (flag('aceptar')) {
 // ── pasada ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const refJson = leer(rutaRefJson), actJson = leer(rutaJson), filas = [];
 const T0 = Date.now();
-for (const dia of DIAS) {
+async function pasada(dia) {
   const t0 = Date.now();
   let cap;
   try { cap = await capturar(nav, dia, PERTURBAR); }
-  catch (e) { console.log(`[regresion] dia ${dia}: ERROR ${e.message}`); filas.push({ dia, error: e.message, nivel: 2 }); continue; }
+  catch (e) { console.log(`[regresion] dia ${dia}: ERROR ${e.message}`); filas.push({ dia, error: e.message, nivel: 2 }); return; }
   const fref = path.join(REF, `dia-${dia}.png`), hayRef = fs.existsSync(fref) && refJson[dia];
   const m = await util.evaluate(new Function("return " + FN_METRICAS)(), { a: hayRef ? b64(fref) : null, b: b64(cap.ruta), PIX });
   if (m.diff) fs.writeFileSync(path.join(ACT, `dia-${dia}-diff.png`), Buffer.from(m.diff.split(',')[1], 'base64'));
@@ -190,6 +195,10 @@ for (const dia of DIAS) {
   console.log(`[regresion] dia ${dia} (${NOMBRES[dia]}) ${fila.tiempo}s · ` + (mm ? `${ETQ[fila.nivel].toUpperCase()}  px>${PIX}: ${mm.pct.toFixed(2)}%  media: ${mm.media.toFixed(2)}  lum: ${mm.lum.toFixed(1)}%  contr: ${mm.contraste.toFixed(1)}%  sat: ${mm.sat.toFixed(1)}%  calls/tris/prog: ${mm.calls.toFixed(0)}/${mm.tris.toFixed(0)}/${mm.programas.toFixed(0)}%` : 'sin referencia (usa --aceptar)'));
   if (cap.errores.length) console.log('   errores de página:', cap.errores.slice(0, 3).join(' | '));
 }
+// De dos en dos: el reloj es falso, así que ir más despacio no cambia la imagen.
+const pendientes = [...DIAS];
+await Promise.all([0, 1].map(async () => { while (pendientes.length) await pasada(pendientes.shift()); }));
+filas.sort((a, b) => a.dia - b.dia);
 fs.writeFileSync(rutaJson, JSON.stringify(actJson, null, 1));
 
 // ── informe HTML ───────────────────────────────────────────────────────────────────────────────────────────────────
