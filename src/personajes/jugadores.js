@@ -74,6 +74,8 @@ export function crearVisualesJugadores(juego) {
       return v;
     },
     actualizar(dt) { for (let i = lista.length - 1; i >= 0; i--) lista[i].actualizar(dt); },
+    /** Lo que aún no se ha dibujado de cada jugador: tinte de impacto, invisibilidad y cuerpo sin silueta (ver render/calentar.js). */
+    muestras: () => lista.flatMap((v) => v.muestras()),
     limpiar() {
       for (const v of lista.slice()) v.liberar();
       lista.length = 0;

@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { D } from './construir.js';
 import { RASGOS } from './rasgos.js';
-import { atuendo } from './atuendos.js';
-import { matTinte, matFantasma, matSilueta, RIM } from './mat.js';
+import { atuendoFundido } from './atuendos.js';
+import { matTinte, matFantasma, matSilueta, matSoloSombra, RIM } from './mat.js';
+import { HUESOS } from './construir.js';
 import { ROLES } from '../../datos/roles.js';
 import { crearAuras } from './auras.js';
 
@@ -35,6 +36,7 @@ const _tr = new V(), _tl = new V(), _pr = new V(), _pl = new V(), _gl = new V(),
 const _ax = new V();
 const _eu = new THREE.Euler();
 const _qw = new Q();
+const IDENTIDAD = new THREE.Matrix4();
 
 function resolverBrazo(a, T, pole, qMano) {
   const sh = a.sh, S = sh.position, U = a.U, F = a.F;
@@ -161,17 +163,38 @@ export class VisualJugador {
     for (const m of this.siluetas ?? []) m.removeFromParent();
     this.siluetas = [];
     const colRol = ROLES[this.rolId]?.color ?? '#ffffff';
-    for (const p of atuendo(this.rolId, eraIdx)) {
-      const h = this.H[p.h]; if (!h) continue;
-      const m = new THREE.Mesh(p.geo, p.m);
-      m.castShadow = true; m.receiveShadow = true; m.userData.m0 = p.m;
-      m.renderOrder = 2;
-      h.add(m); this.mallas.push(m);
-      const sl = new THREE.Mesh(p.geo, matSilueta(colRol));
-      sl.renderOrder = 1; sl.castShadow = false; sl.receiveShadow = false;
-      h.add(sl); this.siluetas.push(sl);
+    // Una malla por material (no por hueso): cada vértice sigue a su articulación con la matriz completa, sin mezclas,
+    // así que el dibujo es exactamente el de las piezas sueltas con muchas menos llamadas.
+    this.esqueleto ??= new THREE.Skeleton(HUESOS.map((n) => this.H[n]), HUESOS.map(() => new THREE.Matrix4()));
+    const malla = (geo, m) => {
+      const o = new THREE.SkinnedMesh(geo, m);
+      o.bind(this.esqueleto, IDENTIDAD);
+      o.frustumCulled = false;                    // el jugador siempre está en cuadro y su caja cambia con la pose
+      this.root.add(o);
+      return o;
+    };
+    const F = atuendoFundido(this.rolId, eraIdx);
+    for (const p of F.partes) {
+      const m = malla(p.geo, p.m);
+      m.castShadow = false; m.receiveShadow = true; m.userData.m0 = p.m; m.renderOrder = 2;
+      this.mallas.push(m);
+    }
+    // La silueta (cuerpo entero en una pieza) proyecta también la sombra de todo el cuerpo.
+    for (const p of F.cuerpos) {
+      const sl = malla(p.geo, matSilueta(colRol, p.doble));
+      sl.userData.m0 = sl.material; sl.userData.doble = p.doble;
+      sl.renderOrder = 1; sl.castShadow = true; sl.receiveShadow = false;
+      this.siluetas.push(sl);
     }
     this._mats();
+  }
+  muestras() {
+    const una = (o, m) => { const s = new THREE.SkinnedMesh(o.geometry, m); s.bind(this.esqueleto, IDENTIDAD); return s; };
+    return [
+      ...this.mallas.map((o) => una(o, matTinte(o.userData.m0, 0xff3424, 2))),
+      una(this.mallas[0], matFantasma()),
+      ...this.siluetas.map((o) => una(o, matSoloSombra(o.userData.doble))),
+    ];
   }
   destello(color = 0xffffff) {
     // bajo golpes seguidos el tinte no se queda clavado al máximo: solo el primero del racimo llega al nivel fuerte
@@ -179,7 +202,7 @@ export class VisualJugador {
     this.flashT = DUR_TINTE; this.flashCol = color === 0xffffff ? 0xff3424 : color; this._mats();
   }
   visible(v) { this.root.visible = v; }
-  liberar() { this.root.removeFromParent(); this.sis.quitar(this); this.auras.liberar(); this.luz?.quitar?.(); this.luz = null; }
+  liberar() { this.root.removeFromParent(); this.esqueleto?.dispose(); this.sis.quitar(this); this.auras.liberar(); this.luz?.quitar?.(); this.luz = null; }
 
   morir(o = {}) {
     if (this.muerto) return;
@@ -212,8 +235,9 @@ export class VisualJugador {
   // ───────────── materiales (destello / invisible) ─────────────
   _mats() {
     const tinte = this.flashT > 0 && !this.invisible, f = !tinte && this.invisible ? matFantasma() : null;
-    for (const m of this.mallas) { m.material = tinte ? matTinte(m.userData.m0, this.flashCol, this.flashNivel) : (f || m.userData.m0); m.castShadow = !this.invisible; }
-    for (const m of this.siluetas ?? []) m.visible = !this.invisible && !this.muerto;
+    for (const m of this.mallas) { m.material = tinte ? matTinte(m.userData.m0, this.flashCol, this.flashNivel) : (f || m.userData.m0); }
+    // muerto: sin silueta, pero el cuerpo sigue dando sombra
+    for (const m of this.siluetas ?? []) { m.visible = !this.invisible; m.material = this.muerto ? matSoloSombra(m.userData.doble) : m.userData.m0; }
     this.sombra.visible = !this.invisible;
   }
 

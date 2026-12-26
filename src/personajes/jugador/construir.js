@@ -13,6 +13,24 @@ export const D = {
 };
 D.alturaCadera = D.pie + D.muslo + D.pierna; // 0,89
 
+/** Articulaciones que llevan geometría, en orden fijo (índice de piel). Deben existir todas en VisualJugador.H. */
+export const HUESOS = ['pelvis', 'falda', 'espina', 'pecho', 'capa', 'cuello', 'cabeza', 'hombroD', 'codoD', 'manoD', 'hombroI', 'codoI', 'manoI',
+  'caderaD', 'rodillaD', 'tobilloD', 'caderaI', 'rodillaI', 'tobilloI'];
+
+/** Funde piezas [{ h, geo, m }] en una sola geometría en la que cada vértice pertenece a su articulación. */
+export function fundirConPiel(piezas) {
+  const l = piezas.map(({ h, geo }) => {
+    const g = geo.clone(), n = g.attributes.position.count, b = HUESOS.indexOf(h);
+    const ix = new Uint8Array(n * 4), w = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) { ix[i * 4] = b; w[i * 4] = 255; }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(ix, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4, true));
+    return g;
+  });
+  const r = mergeGeometries(l, false);
+  for (const g of l) g.dispose();
+  return r;
+}
+
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 const arr = (v) => (Array.isArray(v) ? v : [v, v, v]);
 

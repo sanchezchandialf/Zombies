@@ -19,6 +19,7 @@ function rejilla(nu, nv, fn, { cierraU = true, polos = true } = {}) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
+  if (cierraU) g.userData.rejilla = { nu, nv };
   if (polos && cierraU) {
     const n = g.attributes.normal;
     for (let i = 0; i < cols; i++) { n.setXYZ(i, 0, 1, 0); n.setXYZ(nv * cols + i, 0, -1, 0); }
@@ -204,9 +205,40 @@ export const KINDS = Object.keys(FABRICAS);
 export const KIND = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 
 const cache = new Map();
+/** Geometría a detalle completo (jefes: ocupan mucha pantalla). */
 export function geometria(kind) {
   let g = cache.get(kind);
   if (!g) { g = FABRICAS[kind](); cache.set(kind, g); }
   return g;
+}
+
+/**
+ * Versión para la horda: conserva uno de cada dos lados y anillos (≈ ¼ de triángulos) con las normales exactas de la
+ * completa, así el sombreado es idéntico y solo se simplifica el contorno, que a distancia de juego mide pocos píxeles.
+ */
+export function geometriaHorda(kind) {
+  const clave = kind + ':horda';
+  let g = cache.get(clave);
+  if (!g) { g = simplificar(geometria(kind)); cache.set(clave, g); }
+  return g;
+}
+function simplificar(g) {
+  const r = g.userData.rejilla;
+  if (!r || r.nu % 2) return g;                              // las que no son rejilla cerrada se quedan como están
+  const { nu, nv } = r, su = 2, sv = nv % 2 ? 1 : 2, cols = nu / su, filas = nv / sv;
+  const P = g.attributes.position, N = g.attributes.normal, pos = [], nor = [], idx = [];
+  for (let j = 0; j <= filas; j++) for (let i = 0; i < cols; i++) {
+    const k = j * sv * nu + i * su;
+    pos.push(P.getX(k), P.getY(k), P.getZ(k)); nor.push(N.getX(k), N.getY(k), N.getZ(k));
+  }
+  for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) {
+    const a = j * cols + i, b = j * cols + (i + 1) % cols, c = b + cols, d = a + cols;
+    idx.push(a, d, b, b, d, c);
+  }
+  const o = new THREE.BufferGeometry();
+  o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  o.setIndex(idx);
+  return o;
 }
 export function liberarGeometrias() { for (const g of cache.values()) g.dispose(); cache.clear(); }

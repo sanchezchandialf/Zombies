@@ -9,6 +9,7 @@ export function crearPersonajes(juego) {
     crearJugador: (rolId, eraIdx) => vj.crear(rolId, eraIdx),
     crearZombi: (claseId, eraIdx, opciones) => vz.crear(claseId, eraIdx, opciones),
     crearJefe: (jefeId) => vz.crearJefe(jefeId),
+    muestras: () => [...vj.muestras(), ...vz.muestras()],
     limpiar() { vj.limpiar?.(); vz.limpiar?.(); },
     actualizar(dt) { vj.actualizar(dt); vz.actualizar(dt); },
   };

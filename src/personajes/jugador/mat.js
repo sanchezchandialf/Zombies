@@ -81,8 +81,9 @@ export function mat(tipo, color = 0xffffff, doble = false) {
 // Silueta «rayos X»: se dibuja solo donde el héroe queda tapado por el escenario (profundidad mayor), en el color del rol.
 // Va antes que el propio héroe (renderOrder 1 < 2) y sin escribir profundidad, así el cuerpo visible la cubre y no se tiñe.
 const siluetas = new Map();
-export function matSilueta(color = 0xffffff) {
-  const k = String(color);
+/** `doble`: variante para piezas de tela a dos caras (solo cambia qué caras proyectan sombra). */
+export function matSilueta(color = 0xffffff, doble = false) {
+  const k = String(color) + (doble ? ':d' : '');
   let m = siluetas.get(k);
   if (!m) {
     // Holograma: relleno tenue y borde marcado (fresnel). Mezcla alfa propia sin pasar a la lista de transparentes
@@ -90,14 +91,30 @@ export function matSilueta(color = 0xffffff) {
     m = new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Color(color) } },
       vertexShader: `varying vec3 vN; varying vec3 vV;
-        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+        #include <skinning_pars_vertex>
+        void main() {
+          #include <beginnormal_vertex>
+          #include <begin_vertex>
+          #include <skinbase_vertex>
+          #include <skinnormal_vertex>
+          #include <skinning_vertex>
+          vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vN = normalize(normalMatrix * objectNormal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uColor; varying vec3 vN; varying vec3 vV;
         void main() { float r = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6); gl_FragColor = vec4(uColor * (0.75 + 0.6 * r), 0.2 + 0.6 * r); }`,
       transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, fog: false,
     });
+    if (doble) m.shadowSide = THREE.DoubleSide;
     siluetas.set(k, m);
   }
+  return m;
+}
+
+/** No pinta nada en pantalla; solo sirve para que la malla proyecte sombra. */
+const soloSombra = new Map();
+export function matSoloSombra(doble = false) {
+  let m = soloSombra.get(doble);
+  if (!m) { m = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); if (doble) m.shadowSide = THREE.DoubleSide; soloSombra.set(doble, m); }
   return m;
 }
 
@@ -149,6 +166,8 @@ export function liberarMateriales() {
   cache.clear();
   for (const m of siluetas.values()) m.dispose();
   siluetas.clear();
+  for (const m of soloSombra.values()) m.dispose();
+  soloSombra.clear();
   for (const m of flash.values()) m.dispose();
   flash.clear();
   for (const m of tintes.values()) m.dispose();

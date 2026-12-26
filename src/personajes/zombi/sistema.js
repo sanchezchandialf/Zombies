@@ -7,7 +7,7 @@ import { crearModeloZombi } from './cuerpo.js';
 import { NJ } from './matematica.js';
 import { animarVivo, construirJoints, DUR_ACCION } from './animacion.js';
 import { iniciarMuerte, actualizarMuerto, actualizarResto } from './muerte.js';
-import { crearVisualJefe } from './jefes.js';
+import { crearVisualJefe, muestrasJefe } from './jefes.js';
 import { RIM_ZOMBI } from './materiales.js';
 
 const TINTE = {
@@ -153,8 +153,15 @@ export function crearVisualesZombis(juego) {
     granja?.limpiar(); granja = null; blobs?.limpiar(); blobs = null; sis.granja = null;
   }
 
+  /** Crea ya la granja con una pieza de cada material: así la primera oleada no compila nada (ver render/calentar.js). */
+  function muestras() {
+    if (!asegurar()) return [];
+    granja.preparar();
+    return muestrasJefe();
+  }
+
   return {
-    crear, crearJefe, actualizar, limpiar,
+    crear, crearJefe, actualizar, limpiar, muestras,
     /** Depuración / pruebas */
     sis, get estadisticas() { return { zombis: sis.items.length, cadaveres: sis.cadaveres.length, restos: sis.restos.length, instancias: granja ? Array.from(granja.n).reduce((a, b) => a + b, 0) : 0, mallas: granja ? granja.meshes.filter((m) => m && m.count > 0).length : 0 }; },
   };

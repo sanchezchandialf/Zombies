@@ -184,3 +184,7 @@ export function crearVisualJefe(sis, jefeId) {
   const v = new VisualJefe(sis, jefeId);
   return v;
 }
+
+let _muestras = null;
+/** Piezas sueltas con las variantes de material de los jefes (solo `rim` y `grano` cambian el programa), para compilarlas durante la carga. */
+export function muestrasJefe() { return (_muestras ??= [0.3, 0.2].map((rim) => new THREE.Mesh(geometria('esfera'), materialJefe({ rim })))); }

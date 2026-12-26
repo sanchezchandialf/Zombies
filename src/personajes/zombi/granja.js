@@ -1,7 +1,7 @@
 // Granja de instancias: un InstancedMesh por (tipo de pieza × material). Cada cuadro se reescriben las matrices
 // de todas las piezas visibles de todos los zombis, cadáveres y restos desmembrados (CPU) y se suben en bloque.
 import * as THREE from 'three';
-import { geometria, KINDS } from './geometrias.js';
+import { geometriaHorda, KINDS } from './geometrias.js';
 import { materialesZombi } from './materiales.js';
 import { GRUPO_DE_J } from './matematica.js';
 
@@ -60,7 +60,7 @@ export class Granja {
   }
   _mesh(mi, cap) {
     const kind = (mi / NMAT) | 0, mat = mi % NMAT;
-    const geo = geometria(KINDS[kind]).clone();
+    const geo = geometriaHorda(KINDS[kind]).clone();
     geo.setAttribute('aFx', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage));
     const m = new THREE.InstancedMesh(geo, [this.mats.mate, this.mats.metal, this.mats.emisivo][mat], cap);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -72,6 +72,7 @@ export class Granja {
     this.grupo.add(m);
     return m;
   }
+  preparar() { for (let mat = 0; mat < NMAT; mat++) this.meshes[mat] ??= this._mesh(mat, 512); }
   inicio() { this.n.fill(0); }
   /**
    * Escribe las piezas de un modelo.
