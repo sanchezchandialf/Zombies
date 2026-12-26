@@ -207,6 +207,7 @@ export function crearDirector(juego) {
     if (tk !== token) return;
     colocarJugadores(roles);
     juego.render?.seguir?.(juego.jugadores);
+    if (juego.render?.calentar) { await juego.render.calentar(); if (tk !== token) return; }
     emitir('partida:inicio', { roles, dia });
     prepararCuenta(DUR_CUENTA_INICIAL);
   }
@@ -661,6 +662,7 @@ export function crearDirector(juego) {
             const cura = (j.vidaMax ?? 0) * 0.3;
             if (j.curar) j.curar(cura); else if (j.vidaMax) j.vida = Math.min(j.vidaMax, (j.vida ?? 0) + cura);
           }
+          await juego.render?.calentar?.();
         })();
       }
       return hecho;

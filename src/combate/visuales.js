@@ -74,6 +74,8 @@ function matMetal(color, rug = 0.4, met = 0.8) {
   return memo(mats, 'metal_' + hex(color) + rug + met, () => new THREE.MeshStandardMaterial({ color: hex(color), roughness: rug, metalness: met }));
 }
 
+const matVidrio = () => new THREE.MeshStandardMaterial({ color: 0x5a7a52, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.8 });
+
 function sprite(color, tam, opacidad = 1) {
   const s = new THREE.Sprite(matBrillo(color, opacidad)); s.scale.setScalar(tam); s.userData.base = tam; return s;
 }
@@ -156,7 +158,7 @@ const FABRICAS = {
   molotov() {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(memo(geos, 'botella', () => new THREE.LatheGeometry([[0, -0.11], [0.05, -0.1], [0.055, -0.02], [0.04, 0.05], [0.018, 0.1], [0.02, 0.15], [0, 0.15]].map(([r, y]) => new THREE.Vector2(r, y)), 12)),
-      memo(mats, 'vidrio', () => new THREE.MeshStandardMaterial({ color: 0x5a7a52, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.8 }))));
+      memo(mats, 'vidrio', matVidrio)));
     const trapo = sprite(0xff8a2c, 0.42, 1); trapo.position.set(0, 0.2, 0);
     const nucleo = sprite(0xffcf6a, 0.2, 1); nucleo.position.set(0, 0.19, 0); g.add(trapo, nucleo);
     g.userData.chispa = trapo; return g;
@@ -282,5 +284,16 @@ export function crearVisuales(juego) {
   }
   function limpiar() { for (const e of efimeros) e.fin?.(); efimeros.length = 0; }
 
-  return { habilitado, proyectil, disco, aviso, sombra, tajo, actualizar, limpiar, sprite, matBrillo, escena };
+  /** Una pieza por cada tipo de material que usan proyectiles, zonas, avisos y tajos (ver render/calentar.js). */
+  function muestras() {
+    if (!habilitado()) return [];
+    const M = (clave, o) => new THREE.Mesh(geoDisco(), memo(mats, 'muestra_' + clave, () => new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, ...o })));
+    return [
+      new THREE.Mesh(geoDisco(), matEmisivo(0xffffff)), new THREE.Mesh(geoDisco(), matMetal(0x888888)),
+      new THREE.Mesh(geoDisco(), memo(mats, 'vidrio', matVidrio)), sprite(0xffffff, 1),
+      M('liso', {}), M('textura', { map: texBrillo() }), M('liso2', { side: THREE.DoubleSide }), M('textura2', { map: texBrillo(), side: THREE.DoubleSide }),
+    ];
+  }
+
+  return { habilitado, muestras, proyectil, disco, aviso, sombra, tajo, actualizar, limpiar, sprite, matBrillo, escena };
 }

@@ -4,7 +4,9 @@ import * as THREE from 'three';
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const ELEV_MAX = 1.12;       // 64º de elevación máxima del sol
 const ELEV_MIN_SOMBRA = 0.42; // seno mínimo de la elevación de la luz de sombras (~25º): sombras largas pero acotadas
-const RADIO_SOMBRA = 34;
+const RADIO_SOMBRA = 34;        // semilado (m) del mapa de sombra con la cámara lejos: menú, cooperativo separado
+const RADIO_SOMBRA_CERCA = 24;  // en juego normal, si toda la pantalla cabe con margen (en un monitor muy ancho puede no caber)
+const SUAVIDAD_SOMBRA = 2.4;    // radio de desenfoque en texels para RADIO_SOMBRA
 
 export const MAX_PUNTUALES = 12;
 
@@ -26,7 +28,7 @@ export function crearLuces(escena) {
   sol.shadow.mapSize.set(2048, 2048);
   const cs = sol.shadow.camera;
   cs.left = cs.bottom = -RADIO_SOMBRA; cs.right = cs.top = RADIO_SOMBRA; cs.near = 5; cs.far = 190;
-  sol.shadow.bias = -0.00035; sol.shadow.normalBias = 0.045; sol.shadow.radius = 2.4;
+  sol.shadow.bias = -0.00035; sol.shadow.normalBias = 0.045; sol.shadow.radius = SUAVIDAD_SOMBRA;
   sol.name = 'sol';
   escena.add(sol, sol.target);
 
@@ -55,10 +57,21 @@ export function crearLuces(escena) {
     return out.set((hx / hl) * c, y, (hz / hl) * c);
   }
 
+  // La luz es ortográfica: lo alto que está fuera pero proyecta hacia dentro sigue entrando (cae sobre el mismo texel).
+  let radioSombra = RADIO_SOMBRA;
+  function ajustarRadio(alcance) {   // alcance: distancia al suelo visible más alejado; con histéresis para que no parpadee
+    const r = alcance < (radioSombra === RADIO_SOMBRA_CERCA ? 22.5 : 21) ? RADIO_SOMBRA_CERCA : RADIO_SOMBRA;
+    if (r === radioSombra) return;
+    radioSombra = r;
+    cs.left = cs.bottom = -r; cs.right = cs.top = r; cs.updateProjectionMatrix();
+    sol.shadow.radius = SUAVIDAD_SOMBRA * RADIO_SOMBRA / r;   // misma suavidad en metros: el borde no cambia de aspecto
+  }
+
   const api = {
     sol, hemi, solDir, lunaDir, info,
     /** Fija direcciones del sol y la luna para la hora `h` y calcula intensidades. */
-    actualizarAstros(atm, hora, foco, flash) {
+    actualizarAstros(atm, hora, foco, flash, alcance = 99) {
+      ajustarRadio(alcance);
       const a = hora * Math.PI * 2;
       const elev = Math.sin(a) * ELEV_MAX, ce = Math.cos(elev);
       let hx = Math.cos(a), hz = 0.38; const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
@@ -83,7 +96,7 @@ export function crearLuces(escena) {
       const d = dirLuz;
       ejeX.set(0, 1, 0).cross(d).normalize();
       ejeY.copy(d).cross(ejeX);
-      const texel = (2 * RADIO_SOMBRA) / sol.shadow.mapSize.x;
+      const texel = (2 * radioSombra) / sol.shadow.mapSize.x;
       const px = Math.round(foco.dot(ejeX) / texel) * texel, py = Math.round(foco.dot(ejeY) / texel) * texel, pz = foco.dot(d);
       sol.target.position.set(0, 0, 0).addScaledVector(ejeX, px).addScaledVector(ejeY, py).addScaledVector(d, pz);
       sol.target.position.y = Math.max(sol.target.position.y, -2);

@@ -19,9 +19,9 @@ import { crearResaltador, liberarModelos } from './util.js';
 import * as util from './util.js';
 import { instalarExplosivos } from './explosivos.js';
 import { instalarCajas } from './cajas.js';
-import { instalarRecogidas } from './recogidas.js';
+import { instalarRecogidas, muestrasRecogidas } from './recogidas.js';
 import { instalarEmplazamientos } from './emplazamientos.js';
-import { instalarConstrucciones } from './construcciones.js';
+import { instalarConstrucciones, muestrasConstrucciones } from './construcciones.js';
 
 // Carga protegida de los interactivos de era (otro agente): si el archivo no existe o falla, el mundo sigue funcionando.
 const modulosInteractivos = import.meta.glob('./interactivos/index.js');
@@ -47,6 +47,12 @@ export function crearMundo(juego) {
           m.default?.(juego, mundo);
         } catch (e) { console.warn('[mundo] no se pudieron cargar los interactivos de era:', e); }
       }
+    },
+
+    /** Lo que aparecerá más tarde en esta era (ver render/calentar.js). */
+    muestras() {
+      const era = Math.max(0, Math.min(5, mundo.eraIdx));
+      return [...muestrasRecogidas(era), ...(juego.jugadores?.some((j) => j.rol?.id === 'ingeniero') ? muestrasConstrucciones(era) : [])];
     },
 
     crear(tipo, opciones = {}) {

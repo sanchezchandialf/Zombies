@@ -25,6 +25,8 @@ export function crearJugadores(juego) {
     },
 
     porIndice(i) { return juego.jugadores.find((j) => j.indice === i) ?? null; },
+    /** Armas de la mochila: aún no se han dibujado (ver render/calentar.js). */
+    muestras: () => juego.jugadores.flatMap((j) => (j.modelos ?? []).filter(Boolean).map((m) => m.clone(true))),
     vivos() { return juego.jugadores.filter((j) => j.vivo); },
 
     limpiar() {

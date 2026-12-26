@@ -28,6 +28,8 @@ export function crearCombate(juego) {
     c.visuales.actualizar(dt);
   };
 
+  c.muestras = () => c.visuales.muestras();
+
   /** Quita proyectiles, zonas, explosiones pendientes y visuales (cambio de mapa o fin de partida). */
   c.limpiar = function limpiar() {
     c._limpiarProyectiles();

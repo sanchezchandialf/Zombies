@@ -31,6 +31,14 @@ function materialHaz(color) {
   return m;
 }
 
+/** Un ejemplar de cada recogida de la era (modelo, haz y anillo) para prepararlas durante la carga (ver render/calentar.js). */
+let anilloMuestra = null;
+export function muestrasRecogidas(era) {
+  hazGeo ??= new THREE.CylinderGeometry(0.2, 0.34, 2.6, 14, 1, true);
+  anilloMuestra ??= anilloSuelo(0.75);
+  return [anilloMuestra, ...Object.entries(TIPOS).flatMap(([tipo, def]) => [modeloCacheado(tipo + ':' + era, () => def.modelo(era)), new THREE.Mesh(hazGeo, materialHaz(def.color))])];
+}
+
 export function instalarRecogidas(juego, mundo) {
   for (const tipo of Object.keys(TIPOS)) registrarTipo(tipo, (j, o) => crearRecogida(j, mundo, tipo, o));
   let activas = 0;

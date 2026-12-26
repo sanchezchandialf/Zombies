@@ -9,6 +9,7 @@ import { crearLuces, MAX_PUNTUALES } from './luces.js';
 import { crearClima } from './clima.js';
 import { crearCamaraJuego } from './camara.js';
 import { crearPostproceso } from './postproceso.js';
+import { calentar } from './calentar.js';
 import { prepararRecorte, actualizarRecorte, RECORTE } from './recorte.js';
 
 const CALIDADES = {
@@ -109,6 +110,18 @@ export function crearRender(juego) {
     centroVista.y = 0;
   }
 
+  /** Distancia (m) del centro de la vista al punto de suelo visible más alejado (esquinas de arriba): decide el área de sombra. */
+  function alcanceVista() {
+    let max = 0;
+    for (const x of [-1, 1]) {
+      _v.set(x, 1, 0.5).unproject(camara).sub(camara.position).normalize();
+      if (_v.y > -0.05) return 99;
+      const t = -camara.position.y / _v.y;
+      max = Math.max(max, Math.hypot(camara.position.x + _v.x * t - centroVista.x, camara.position.z + _v.z * t - centroVista.z));
+    }
+    return max;
+  }
+
   const api = {
     siempre: true, escena, camara, renderer, camaraExterna: false,
     sol: luces.sol, hemisferica: luces.hemi, ambienteActual, cielo, luces, clima, postproceso: post,
@@ -187,6 +200,13 @@ export function crearRender(juego) {
 
     calidad(nivel) { aplicarCalidad(nivel); },
 
+    /** Prepara la gráfica para toda la era (programas, texturas, geometrías). Llamar con el mapa y los jugadores ya creados. */
+    async calentar() {
+      // hace falta que haya pasado un cuadro con el ambiente nuevo: el entorno y las luces forman parte de los programas
+      await new Promise((r) => { const t = setTimeout(r, 400); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
+      try { await calentar(juego, post, escena, camara); } catch (e) { console.error('[render] calentar', e); }
+    },
+
     // ── API añadida (no está en el contrato)
     /** Fuerza un relámpago / fogonazo ambiental de intensidad 0..1. */
     relampago(fuerza = 1) { luzFlash = Math.max(luzFlash, fuerza); },
@@ -237,7 +257,7 @@ export function crearRender(juego) {
       actualizarRecorte(camara, rig.menuActivo || api.camaraExterna ? null : seguidos);
 
       // niebla, luces, cielo
-      luces.actualizarAstros(act, hora, centroVista, flash);
+      luces.actualizarAstros(act, hora, centroVista, flash, alcanceVista());
       luces.actualizarPuntuales(dtR, centroVista);
       const noche = luces.info.noche;
       ambienteActual.noche = noche;

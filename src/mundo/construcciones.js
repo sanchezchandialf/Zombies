@@ -22,6 +22,9 @@ const ARMAS_TORRETA = [
 ];
 const ALCANCE = 24;
 
+/** Torreta y barricada de la era, para prepararlas durante la carga (ver render/calentar.js). */
+export const muestrasConstrucciones = (era) => [crearModeloTorreta(era), modeloCacheado('barr:' + era, () => barricadaEra(era))];
+
 export function instalarConstrucciones(juego, mundo) {
   registrarTipo('torreta', (j, o) => crearTorreta(j, mundo, o));
   registrarTipo('barricada', (j, o) => crearBarricada(j, mundo, o));

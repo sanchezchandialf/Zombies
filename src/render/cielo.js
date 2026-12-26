@@ -177,6 +177,9 @@ export function crearEntorno(renderer, escena, cielo) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const entornoEscena = new THREE.Scene();
   entornoEscena.add(cielo.mallaEntorno);
+  // PMREMGenerator pinta antes un fondo liso con un material que crea y destruye en cada llamada: su programa se recompilaba en
+  // cada refresco del cielo (un tirón cada pocos segundos). El cielo ya cubre la esfera entera, así que se le indica que hay fondo.
+  entornoEscena.background = {};
   let rt = null;
   const firma = new Float32Array(16), ultima = new Float32Array(16);
   let t = 0, haUltima = false, tEstable = 0, pendiente = false;

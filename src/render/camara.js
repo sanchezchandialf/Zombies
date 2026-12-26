@@ -24,6 +24,8 @@ export function crearCamaraJuego(camara) {
 
   const api = {
     foco, get distancia() { return dist; },
+    /** Pone a cero el balanceo lento (fotos comparables: depende del tiempo desde que se abrió la página). */
+    reiniciarBalanceo() { reloj = 0; },
     /** Trauma del último cuadro (0..TOPE_TRAUMA) y su amplitud ya con la intensidad de opciones. */
     get trauma() { return traumaAct; }, get amplitud() { return traumaAct * traumaAct * SENSACION.sacudida; },
     get desvioRetroceso() { return Math.hypot(spring.x, spring.z); },

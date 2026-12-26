@@ -296,6 +296,13 @@ export function crearPostproceso(renderer) {
       construir();
     },
     uniformes: { final: mFinal.uniforms, comp: mComp.uniforms },
+    /** Dibuja la escena en su destino HDR sin mostrar nada (ver calentar en render/index.js). */
+    aDestino(escena, camara, dibujar) {
+      if (!rtEscena) return;
+      const previo = renderer.getRenderTarget();
+      renderer.setRenderTarget(rtEscena);
+      try { dibujar(renderer, escena, camara); } finally { renderer.setRenderTarget(previo); }
+    },
     /** P = { exp, bloom, umbral, ao, aoRadio, sat, contraste, vineta, grano, aberracion, sombras, luces, tiempo, trans, transColor, flash, flashColor } */
     render(escena, camara, P) {
       if (!rtEscena) return;
