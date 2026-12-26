@@ -30,7 +30,7 @@
 //
 // COMPORTAMIENTOS A SABER
 //   · zombisTotales/zombisRestantes son exactos: restantes = por aparecer + vivos de la oleada; los zombis invocados por un jefe suben el total.
-//   · Aparición por pulsos con respiros (datos/oleadas.js); tope de vivos 150 (menos si el equipo va a <30 fps); antiatasco en 3 etapas
+//   · Aparición por pulsos con respiros (datos/oleadas.js); tope de vivos 150, igual en cualquier equipo; antiatasco en 3 etapas
 //     (señuelo con zombis.atraer → reubicar atascados → forzar la muerte).
 //   · Al morir el jefe se cancelan las apariciones pendientes; la oleada acaba al caer también sus esbirros. OMEGA muerto = victoria inmediata.
 //   · En el intermedio, quien no elige a tiempo (o si se salta) recibe una de sus ofertas al azar.
@@ -71,7 +71,6 @@ export function crearDirector(juego) {
   let I = null;              // intermedio en curso
   let tDerrota = 0;
   let aplicadas = {};        // indiceJugador → { mejoraId: nivel }
-  let dtMedio = 1 / 60;      // EMA del paso real (para el tope adaptativo)
   const muertosProcesados = new WeakSet();
   const lejosPool = [];
   const ANILLO_MIN = 15, ANILLO_MAX = 22; // aparición justo fuera del encuadre (cámara ≈ 30×17 m)
@@ -155,11 +154,8 @@ export function crearDirector(juego) {
     return { x: pt.x, z: pt.z };
   }
 
-  function topeVivos() {
-    const base = juego.opciones.tope ?? TOPE_VIVOS;
-    const f = dtMedio > 0.05 ? 0.55 : dtMedio > 0.04 ? 0.7 : dtMedio > 1 / 30 ? 0.85 : 1;
-    return Math.max(20, Math.round(base * f));
-  }
+  /** Zombis vivos a la vez. No depende de la velocidad del equipo: la dificultad es la misma para todos (los lentos bajan calidad gráfica). */
+  function topeVivos() { return Math.max(20, Math.round(juego.opciones.tope ?? TOPE_VIVOS)); }
 
   function limpiarEntidades() {
     sis('zombis')?.limpiar?.();
@@ -806,7 +802,6 @@ export function crearDirector(juego) {
     },
     actualizar(dt) {
       aplicarLenta();
-      dtMedio += (Math.min(juego.tiempo.dtReal || dt, 0.2) - dtMedio) * 0.05;
       if (sub === 'menu' || sub === 'fin' || sub === 'carga' || sub === 'transicion') return;
       estado.tiempoPartida += dt;
       puntuacion.actualizar(dt);

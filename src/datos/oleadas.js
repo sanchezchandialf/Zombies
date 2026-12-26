@@ -11,7 +11,7 @@
 import { ZOMBIS, JEFES } from './zombis.js';
 import { ERAS, esDiaDeJefe, eraDeDia, DIA_FINAL } from './eras.js';
 
-export const TOPE_VIVOS = 150;   // zombis vivos simultáneos máximos (el director lo reduce si el equipo va lento)
+export const TOPE_VIVOS = 150;   // zombis vivos simultáneos máximos, igual en cualquier equipo
 export const TOPE_TOTAL = 320;   // zombis máximos por oleada (sin contar invocados por jefes)
 export const DIA_PRIMER_ELITE = 12;
 export const COSTE_ELITE = 2.4;
