@@ -74,6 +74,17 @@ Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, r
 - [ ] 6.6 Accesibilidad: daltonismo, tamaño de texto, reducir sacudidas 🟢
 
 ## H7 · Rendimiento y compatibilidad
+- [ ] 7.0 Optimización sin pérdida visible. Diagnóstico hecho (`docs/OPTIMIZACION.md`; mide con `node pruebas/rendimiento.mjs`). **Cada punto espera el sí del productor**:
+  - [ ] a. Contador de FPS que se active con una tecla, para medir en un ordenador real 🟢
+  - [ ] b. Zombis con la mitad de triángulos 🟢
+  - [ ] c. Mapa troceado por zonas: no procesar lo que no se ve 🟡
+  - [ ] d. Jugador fundido en pocas piezas 🟡
+  - [ ] e. Sombras ceñidas a lo que se ve y sin piezas diminutas 🟢
+  - [ ] f. Sin tirones: compilar los efectos durante la carga 🟢
+  - [ ] g. Carga más rápida: iconos bajo demanda y texturas guardadas en el navegador 🟡
+  - [ ] h. Menos memoria: soltar las copias de texturas ya subidas 🟡
+  - [ ] i. Calidad automática en equipos lentos (resolución dinámica) y que «baja/media» reduzcan texturas de verdad 🟡
+  - [ ] j. Decidir: hoy un equipo lento recibe menos zombis a la vez 🟢 decisión
 - [ ] 7.1 Medir FPS en un PC medio y en un portátil; presets de calidad automáticos 🟡
 - [ ] 7.2 Carga más rápida: el bundle principal pesa 1,8 MB; precargar materiales 🟡
 - [ ] 7.3 Navegadores: Chrome, Firefox, Safari y Edge 🟡

@@ -8,6 +8,7 @@ módulos distintos sobre el mismo disco.
 1. Lee **`docs/ARQUITECTURA.md`** entero (contrato y reglas generales; son obligatorias).
 2. Lee **`docs/DISENO.md`** y **`docs/ARTE.md`**.
 3. Lee los archivos de `src/datos/` y de `src/nucleo/` que te afecten, y el archivo provisional que vas a sustituir.
+4. Lee las skills que apliquen a tu encargo en `.claude/skills/` (`verificar-cambio` siempre; `optimizar` si añades algo que se dibuja o corre cada cuadro) y sigue sus pasos.
 
 ## Reglas
 - **Edita solo los archivos de tu módulo** (los indica tu encargo). Puedes crear los que necesites dentro de tus carpetas y tu página de prueba en `pruebas/`.
