@@ -5,6 +5,11 @@
 //   materiales.texturas(nombre) → { map, normalMap, orm, emissiveMap }     materiales.info(nombre) → { escala, grupo, … }
 //   uvMundo(geometria, escala | nombre) → geometría con UV por proyección de caja (en metros / escala)
 //   materiales.mezclaSuelo(a, b, { mascara }) → material que mezcla dos suelos sin repetición
+//
+// MEMORIA. Cada paquete (las texturas de un material) solo vive entero en la gráfica: en cuanto se sube, su copia en memoria se suelta.
+//   · Al cambiar de era, `nuevaEra()` y luego `soltarSinUso(raices)` liberan también la gráfica de los paquetes que ya nadie usa: quedan
+//     «dormidos» (los materiales siguen siendo válidos). Pedirlos otra vez con obtener/precargar/usar los vuelve a generar.
+//   · Si aun así se dibuja uno vacío (dormido, o tras perderse el contexto gráfico), se regenera solo en segundo plano.
 import * as THREE from 'three';
 import { ruidoMacro } from './texturas.js';
 import { generarImagenes } from './generar.js';
@@ -13,8 +18,12 @@ import { parchear, reloj } from './shader.js';
 import { CATALOGO } from './catalogo/index.js';
 
 const defs = new Map(CATALOGO.map((d) => [d.nombre, d]));
-const paquetes = new Map();   // nombre|semilla → { map, normalMap, orm, emissiveMap, def }
+const paquetes = new Map();   // nombre|semilla → { def, semilla, N, map, normalMap, orm, emissiveMap, copias, era, dormido, pidiendo }
 const cache = new Map();      // clave de opciones → material
+const dueno = new WeakMap();  // textura → su paquete
+const TIPOS = ['map', 'normalMap', 'orm', 'emissiveMap'];
+let rescates = 0;             // paquetes que se dibujaron vacíos (debería ser 0: ver estado())
+let era = 0;                  // sello de uso: un paquete pedido en la era actual no se duerme
 const config = { anisotropia: 8, calidad: 'alta' };
 let macroTex = null;
 
@@ -46,26 +55,70 @@ function tamano(def) {
 function paquete(nombre, semilla = 1) {
   const clave = nombre + '|' + semilla;
   let p = paquetes.get(clave);
-  if (p) return p;
-  const def = defs.get(nombre);
-  if (!def) throw new Error('Material desconocido: ' + nombre);
-  return empaquetar(clave, def, generarImagenes(def, tamano(def), semilla));
+  if (!p) {
+    const def = defs.get(nombre);
+    if (!def) throw new Error('Material desconocido: ' + nombre);
+    p = empaquetar(clave, def, semilla, generarImagenes(def, tamano(def), semilla));
+  } else if (p.dormido) poner(p, generarImagenes(p.def, tamano(p.def), semilla));
+  p.era = era;
+  return p;
 }
 
-function empaquetar(clave, def, im) {
+function empaquetar(clave, def, semilla, im) {
   const N = im.N;
   const p = {
-    def, N,
+    def, semilla, N, copias: [], era, dormido: false, pidiendo: false,
     map: textura(im.albedo, N, true, null),
     normalMap: textura(im.normal, N, false, im.mipNormal),
     orm: textura(im.orm, N, false, im.mipOrm),
     emissiveMap: im.emi ? textura(im.emi, N, true, null) : null,
   };
+  for (const k of TIPOS) if (p[k]) adoptar(p, k, p[k]);
   paquetes.set(clave, p);
   return p;
 }
 
-const clonar = (t, rep) => { if (!t) return null; const c = t.clone(); c.repeat.set(rep[0], rep[1]); c.needsUpdate = true; return c; };
+/** La textura avisa al subirse a la gráfica: se suelta la copia en memoria (o, si se ha subido vacía, se pide otra vez). */
+function adoptar(p, tipo, t) {
+  p.copias.push({ tipo, t }); dueno.set(t, p);
+  t.onUpdate = () => {
+    if (!t.source.dataReady) { if (!p.pidiendo) rescates++; regenerar(p); return; }
+    t.image.data = null; for (const m of t.mipmaps) m.data = null;
+    t.source.dataReady = false;
+  };
+}
+const soltarGrafica = (p) => { for (const { t } of p.copias) t.dispose(); };
+
+/** Vuelve a llenar un paquete ya creado (dormido, vacío o de otro tamaño) sin cambiar sus objetos: los materiales no se enteran. */
+function poner(p, im) {
+  soltarGrafica(p);
+  p.N = im.N; p.dormido = false;
+  const datos = { map: im.albedo, normalMap: im.normal, orm: im.orm, emissiveMap: im.emi }, mips = { normalMap: im.mipNormal, orm: im.mipOrm };
+  for (const { tipo, t } of p.copias) {
+    const i = t.image; i.data = datos[tipo]; i.width = i.height = im.N;
+    t.mipmaps = mips[tipo] ?? []; t.anisotropy = config.anisotropia; t.source.dataReady = true;
+    t.needsUpdate = true;
+  }
+}
+/** Rellena un paquete en segundo plano. */
+async function regenerar(p) {
+  if (p.pidiendo) return;
+  p.pidiendo = true;
+  const N = tamano(p.def), im = await enTrabajador(p.def.nombre, N, p.semilla) ?? generarImagenes(p.def, N, p.semilla);
+  p.pidiendo = false;
+  if (paquetes.get(p.def.nombre + '|' + p.semilla) !== p) return;
+  poner(p, im);
+  if (p.N !== tamano(p.def)) regenerar(p);      // la calidad volvió a cambiar mientras se generaba
+}
+
+/** Copia para un material (su propia repetición). Comparte la imagen ya subida: no la vuelve a subir. */
+function clonar(p, tipo, rep) {
+  const o = p[tipo]; if (!o) return null;
+  const v = o.source.version, c = o.clone(); o.source.version = v;
+  c.repeat.set(rep[0], rep[1]);
+  adoptar(p, tipo, c);
+  return c;
+}
 const normRep = (r) => (r == null ? [1, 1] : Array.isArray(r) ? [r[0], r[1] ?? r[0]] : [r, r]);
 
 function crear(nombre, o) {
@@ -76,11 +129,11 @@ function crear(nombre, o) {
   const Clase = m.tipo === 'physical' ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   const mat = new Clase(props);
   mat.name = nombre;
-  mat.map = clonar(p.map, rep);
-  mat.normalMap = clonar(p.normalMap, rep);
+  mat.map = clonar(p, 'map', rep);
+  mat.normalMap = clonar(p, 'normalMap', rep);
   mat.normalScale.set(m.normal ?? 1, m.normal ?? 1);
   if (p.emissiveMap) {
-    mat.emissiveMap = clonar(p.emissiveMap, rep);
+    mat.emissiveMap = clonar(p, 'emissiveMap', rep);
     const ce = o.color != null && m.colorEmisivo ? new THREE.Color(o.color) : new THREE.Color(m.colorBase ?? 0xffffff);
     mat.emissive = ce;
     mat.emissiveIntensity = (m.emisivo ?? 1) * (o.emisivo ?? 1);
@@ -96,6 +149,14 @@ function crear(nombre, o) {
   return mat;
 }
 
+/** Paquetes de los que tira un material (o una copia suya hecha con clone()). */
+function paquetesDe(m) {
+  const r = [], ver = (t) => { const p = t?.isTexture && dueno.get(t); if (p && !r.includes(p)) r.push(p); };
+  ver(m.map); ver(m.normalMap); ver(m.emissiveMap);
+  const U = m.userData?.ez; if (U) for (const k in U) ver(U[k].value);
+  return r;
+}
+
 const LISTA = CATALOGO.map((d) => ({ nombre: d.nombre, grupo: d.grupo, descripcion: d.descripcion }));
 
 export const materiales = {
@@ -105,7 +166,7 @@ export const materiales = {
     const o = opciones;
     const k = [nombre, o.color ?? '', JSON.stringify(o.repetir ?? ''), o.desgaste ?? '', o.mojado ?? '', o.emisivo ?? '', o.semilla ?? ''].join('|');
     let m = cache.get(k);
-    if (!m) { m = crear(nombre, o); cache.set(k, m); }
+    if (!m) { m = crear(nombre, o); cache.set(k, m); } else materiales.usar(m);
     return m;
   },
   lista() { return LISTA.map((x) => ({ ...x })); },
@@ -120,15 +181,46 @@ export const materiales = {
   async precargar(nombres, opciones = {}) {
     const semilla = opciones.semilla ?? 1;
     await Promise.all(nombres.map(async (n) => {
-      const def = defs.get(n), clave = n + '|' + semilla;
-      if (!def || paquetes.has(clave)) return;
+      const def = defs.get(n), clave = n + '|' + semilla, previo = paquetes.get(clave);
+      if (!def || (previo && !previo.dormido)) return;
       const im = await enTrabajador(n, tamano(def), semilla);   // null si no hay trabajadores: se genera aquí mismo, abajo
-      if (im && !paquetes.has(clave)) empaquetar(clave, def, im);
+      if (!im) return;
+      const p = paquetes.get(clave);
+      if (!p) empaquetar(clave, def, semilla, im); else if (p.dormido) poner(p, im);
     }));
     for (const n of nombres) { materiales.obtener(n, opciones); await new Promise((r) => setTimeout(r, 0)); }
   },
-  /** Ajustes globales: { anisotropia: 8, calidad: 'alta'|'media'|'baja' } (llamar antes de generar). */
-  configurar(o = {}) { Object.assign(config, o); },
+  /** Marca como usado en la era actual un material guardado por otro sistema (y lo despierta si estaba dormido). */
+  usar(m) {
+    for (const p of paquetesDe(m)) { if (p.dormido) poner(p, generarImagenes(p.def, tamano(p.def), p.semilla)); p.era = era; }
+    return m;
+  },
+  /** Empieza una era: a partir de aquí, lo que no se pida ni esté en escena se podrá soltar. */
+  nuevaEra() { era++; },
+  /** Libera de la gráfica los paquetes que no se han pedido en esta era ni aparecen en las raíces (Object3D). Devuelve cuántos. */
+  soltarSinUso(raices) {
+    const vivos = new Set(); let n = 0;
+    for (const r of raices) r.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const p of paquetesDe(m)) vivos.add(p); });
+    for (const p of paquetes.values()) {
+      if (p.dormido || p.era === era || vivos.has(p)) continue;
+      soltarGrafica(p); p.dormido = true; n++;
+      for (const { t } of p.copias) { t.image.data = null; for (const m of t.mipmaps) m.data = null; t.source.dataReady = false; }
+    }
+    return n;
+  },
+  /** Olvida un material de un solo uso (mezclaSuelo con máscara propia de un mapa). */
+  olvidar(m) {
+    for (const [k, v] of cache) if (v === m) cache.delete(k);
+    for (const t of [m.map, m.normalMap, m.emissiveMap]) { const p = t && dueno.get(t); if (!p) continue; t.dispose(); p.copias = p.copias.filter((c) => c.t !== t); }
+    m.dispose();
+  },
+  /** Ajustes globales: { anisotropia: 8, calidad: 'alta'|'media'|'baja' }. Con `rehacer`, lo ya generado cambia de tamaño en segundo plano. */
+  configurar(o = {}, rehacer = false) {
+    Object.assign(config, o);
+    if (rehacer) for (const p of paquetes.values()) if (!p.dormido && p.N !== tamano(p.def)) regenerar(p);
+  },
+  /** Estado para pruebas y medidas. */
+  estado() { const l = [...paquetes.values()]; return { paquetes: l.length, dormidos: l.filter((p) => p.dormido).length, pidiendo: l.filter((p) => p.pidiendo).length, rescates }; },
   /** Fija el reloj de los materiales animados (agua, pantallas, neón); por defecto avanza solo. */
   tiempo(t) { reloj.manual = true; reloj.value = t; },
   /**
@@ -138,13 +230,13 @@ export const materiales = {
    */
   mezclaSuelo(a, b, opciones = {}) {
     const k = ['mezcla', a, b, opciones.mascara?.uuid ?? '', opciones.escalaMascara ?? '', opciones.umbral ?? '', opciones.contraste ?? '', opciones.repetirB ?? '', opciones.desgaste ?? '', opciones.mojado ?? ''].join('|');
-    let m = cache.get(k); if (m) return m;
+    let m = cache.get(k); if (m) return materiales.usar(m);
     const pa = paquete(a), pb = paquete(b);
     const base = (pa.def.material || {});
     m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...(base.props || {}) });
     m.name = `mezcla(${a},${b})`;
-    m.map = pa.map.clone(); m.map.needsUpdate = true;
-    m.normalMap = pa.normalMap.clone(); m.normalMap.needsUpdate = true;
+    m.map = clonar(pa, 'map', [1, 1]);
+    m.normalMap = clonar(pa, 'normalMap', [1, 1]);
     parchear(m, {
       orm: pa.orm, macro: macro(), mv: base.macro, desgaste: opciones.desgaste ?? 0.3, mojado: opciones.mojado ?? 0,
       mezcla: { mapB: pb.map, ormB: pb.orm, normB: pb.normalMap, mascara: opciones.mascara || null, repB: opciones.repetirB ?? 1, escalaMascara: opciones.escalaMascara ?? 0.05, umbral: opciones.umbral ?? 0.5, contraste: opciones.contraste ?? 3 },
@@ -155,7 +247,7 @@ export const materiales = {
   /** Libera todo lo generado (texturas y materiales). */
   liberar() {
     for (const m of cache.values()) { m.dispose(); m.map?.dispose(); m.normalMap?.dispose(); m.emissiveMap?.dispose(); }
-    for (const p of paquetes.values()) { p.map.dispose(); p.normalMap.dispose(); p.orm.dispose(); p.emissiveMap?.dispose(); }
+    for (const p of paquetes.values()) soltarGrafica(p);
     cache.clear(); paquetes.clear(); macroTex?.dispose(); macroTex = null;
   },
 };

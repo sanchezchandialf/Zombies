@@ -8,7 +8,7 @@ const PIEDRA = [0x7a6e5c, 0x8d806a, 0x655b4b, 0x9a8c74];
 
 /** `craters`: [{x,z,r}]; `tanque`: {x,z,rot}; `masas`: rectángulos/zonas que ya tienen suelo propio y se saltan. */
 export function detalleTrincheras(kit, rng, { crateres, tanque }) {
-  capaSuelo(kit, { x0: -48, z0: -48, x1: 48, z1: 48, ppm: 30, y: 0.02, semilla: 41, rugosidad: 0.8 }, (d) => {
+  capaSuelo(kit, { rng, x0: -48, z0: -48, x1: 48, z1: 48, ppm: 30, y: 0.02, semilla: 41, rugosidad: 0.8 }, (d) => {
     // variación de barro: arcilla clara seca, lodo oscuro empapado y musgo oliva
     // manchas grandes (3-7 m): arcilla seca clara, lodo empapado oscuro y musgo; más contraste de valor que antes
     for (let i = 0; i < 46; i++) d.blob(rng.rango(-46, 46), rng.rango(-44, 46), rng.rango(2.6, 6.4), 0xa28a56, rng.rango(0.16, 0.3), { asp: rng.rango(1, 2.2), rot: rng() * 3.14, n: 5 });

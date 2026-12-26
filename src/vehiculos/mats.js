@@ -10,7 +10,7 @@ export const escalaUV = (m) => ESC.get(m) ?? 0;
 export function lib(nombre, opc) {
   const clave = 'L|' + nombre + '|' + JSON.stringify(opc ?? {});
   let m = cache.get(clave);
-  if (m) return m;
+  if (m) return materiales.usar(m);
   m = materiales.obtener(nombre, opc);
   // Metales oscuros: desde la cámara cenital reflejan el cielo casi negro. Copia propia más mate y clara (tonos medios).
   const AJ = { hierro_forjado: [1.9, 0.5], hierro_oxidado: [1.7, 0.45], acero_cepillado: [1.25, 0.65], laton_bronce: [1.2, 0.7], tablas_viejas: [1.4, 0], cuero: [1.25, 0] };

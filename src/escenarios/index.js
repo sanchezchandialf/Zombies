@@ -7,6 +7,7 @@
 // Cada mapa vive en src/escenarios/<ERAS[i].escenario>.js y exporta construir(juego, kit) (puede ser async).
 import * as THREE from 'three';
 import { ERAS } from '../datos/eras.js';
+import { materiales } from '../render/materiales/index.js';
 import { CAPA } from '../nucleo/fisica.js';
 import { crearKit } from './kit.js';
 
@@ -116,6 +117,7 @@ export function crearEscenarios(juego) {
   const murosInvisibles = [];
 
   function destruirAnterior() {
+    materiales.nuevaEra();        // al terminar la carga, render.calentar() suelta las texturas que ya no use nadie
     if (mapa) { try { mapa.destruir?.(); } catch (e) { console.error('[escenarios] destruir', e); } }
     if (kit) { try { kit.limpiar(); } catch (e) { console.error('[escenarios] kit.limpiar', e); } }
     mapa?.grupo?.removeFromParent();

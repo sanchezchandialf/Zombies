@@ -9,7 +9,7 @@ const PAJA = [0xd8bf6c, 0xc9ab58, 0xe6cf86, 0xb8964a];
 
 /** Detalle de la plaza (capa alta, sobre el adoquín elevado) con rosa de piedra, rodadas, hojas y charcos pintados. */
 export function detallePlaza(kit, rng) {
-  capaSuelo(kit, { x0: -14, z0: -16, x1: 14, z1: 12, ppm: 58, y: 0.088, semilla: 31, rugosidad: 0.85, orden: 2 }, (d) => {
+  capaSuelo(kit, { rng, x0: -14, z0: -16, x1: 14, z1: 12, ppm: 58, y: 0.088, semilla: 31, rugosidad: 0.85, orden: 2 }, (d) => {
     const g = d.g;
     // desgaste de caminos: tierra y polvo arrastrados desde las calles hacia la plaza
     for (const [x, z, r, a] of [[-12.5, 1, 3.2, 0.34], [12.5, 1, 3.2, 0.34], [0, 11.5, 3.4, 0.3], [0, -13, 2.8, 0.26], [-9, 6, 2.6, 0.2], [9, -7, 2.4, 0.2]]) d.blob(x, z, r, 0x6e5b42, a, { asp: 1.5, rot: rng() * 3, n: 6 });
@@ -51,7 +51,7 @@ export function detallePlaza(kit, rng) {
 
 /** Detalle general de calles, bordes, cementerio y arboledas. */
 export function detalleVilla(kit, rng, { edificios, arboles, tumbas }) {
-  capaSuelo(kit, { x0: -48, z0: -48, x1: 48, z1: 48, ppm: 30, y: 0.012, semilla: 17, rugosidad: 0.95 }, (d) => {
+  capaSuelo(kit, { rng, x0: -48, z0: -48, x1: 48, z1: 48, ppm: 30, y: 0.012, semilla: 17, rugosidad: 0.95 }, (d) => {
     // tierra pisada: umbral entre empedrado y campo, puertas, mercado y caminos
     for (let i = 0; i < 36; i++) { const a = rng() * 6.28, r = rng.rango(23.5, 28); d.blob(Math.cos(a) * r, Math.sin(a) * r * 0.9, rng.rango(1.4, 3.2), 0x6a5740, rng.rango(0.22, 0.4), { asp: rng.rango(1, 1.8), rot: rng() * 3 }); }
     for (const e of edificios) {

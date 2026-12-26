@@ -6,7 +6,7 @@ const PIEDRA = [0xb89b73, 0x9c8260, 0xc4a87e, 0x7d6a52, 0xa79684, 0x8c7456];
 const PAJA = [0xe2c872, 0xd0b25a, 0xecd68c, 0xbf9e48];
 
 export function detalleEstacion(kit, rng, { edificios, abrevaderos }) {
-  capaSuelo(kit, { x0: -48, z0: -48, x1: 48, z1: 48, ppm: 30, y: 0.014, semilla: 23, rugosidad: 0.96 }, (d) => {
+  capaSuelo(kit, { rng, x0: -48, z0: -48, x1: 48, z1: 48, ppm: 30, y: 0.014, semilla: 23, rugosidad: 0.96 }, (d) => {
     // polvo claro arrastrado por el viento sobre la tierra oscura (rompe la mancha uniforme y aclara el suelo para ver la sangre)
     for (let i = 0; i < 90; i++) d.blob(rng.rango(-46, 46), rng.rango(-44, 46), rng.rango(2, 5.5), rng() < 0.7 ? 0xc89c62 : 0xd8b27a, rng.rango(0.12, 0.26), { asp: rng.rango(1, 2.2), rot: rng() * 3.14, n: 5 });
     // tierra pisada oscura en la calle principal y ante las puertas

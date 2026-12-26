@@ -39,5 +39,7 @@ export function crearRng(semilla = 1) {
     for (const p of pares) { x -= p[1]; if (x <= 0) return p[0]; }
     return pares[pares.length - 1][0];
   };
+  /** Punto de la secuencia (número): guárdalo y vuelve a ponerlo para repetir los mismos sorteos. */
+  Object.defineProperty(r, 'estado', { get: () => s, set(v) { s = v >>> 0; } });
   return r;
 }

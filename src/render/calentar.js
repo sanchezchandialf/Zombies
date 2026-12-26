@@ -5,6 +5,7 @@
 //   2. Se compila todo a la vez (el navegador lo reparte entre hilos) y se espera sin bloquear.
 //   3. Se dibuja una vez la escena completa, sin descartar lo que está fuera de cámara. Nunca se llega a mostrar.
 import * as THREE from 'three';
+import { materiales } from './materiales/index.js';
 
 const ESPERA_MAX = 10000;   // ms; si el controlador no contesta, se sigue igualmente
 
@@ -46,4 +47,7 @@ export async function calentar(juego, post, escena, camara) {
     if (programas.length) await dormir(15);
   }
   conTodo((R) => R.render(escena, camara));
+  // Memoria: fuera las texturas de eras anteriores. Lo dibujado arriba que estuviera vacío se está regenerando: se espera a que llegue.
+  materiales.soltarSinUso([escena, extra]);
+  for (const t0 = Date.now(); materiales.estado().pidiendo && Date.now() - t0 < ESPERA_MAX;) await dormir(30);
 }

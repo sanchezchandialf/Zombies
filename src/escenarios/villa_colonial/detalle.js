@@ -16,7 +16,7 @@ const claro = (hex, f) => {   // f > 1 aclara, f < 1 oscurece
 
 /**
  * Crea una capa y devuelve la malla. `dibujar(d)` recibe las herramientas de dibujo.
- * o: { x0, z0, x1, z1, ppm = 34 (píxeles por metro), y = 0.012, semilla, rugosidad, orden }
+ * o: { x0, z0, x1, z1, ppm = 34 (píxeles por metro), y = 0.012, semilla, rugosidad, orden, rng (generador externo que use `dibujar`) }
  * Usa límites pares (rejilla de 2 m del suelo) para que la malla coincida con la del suelo y no asome ni se hunda.
  */
 export function capaSuelo(kit, o, dibujar) {
@@ -25,7 +25,9 @@ export function capaSuelo(kit, o, dibujar) {
   const W = Math.round((x1 - x0) * ppm), H = Math.round((z1 - z0) * ppm);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
-  const rng = kit.rng((o.semilla ?? 1) * 977 + 13);
+  const sembrar = () => kit.rng((o.semilla ?? 1) * 977 + 13);
+  let rng = sembrar();
+  const ajeno = o.rng?.estado;           // el del mapa, que también usa `dibujar`: se rebobina si hay que repetir el dibujo
   const X = (x) => (x - x0) * ppm, Z = (z) => (z - z0) * ppm, Mt = (m) => m * ppm;
   const dentro = (x, z, m = 0) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
 
@@ -209,6 +211,15 @@ export function capaSuelo(kit, o, dibujar) {
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+  // Una vez en la gráfica el lienzo (hasta 33 MB) sobra. Si hubiera que subirlo otra vez (contexto gráfico perdido), se redibuja igual.
+  let vacio = false;
+  tex.onUpdate = () => {
+    if (!vacio) { vacio = true; cv.width = cv.height = 1; return; }
+    setTimeout(() => { cv.width = W; cv.height = H; d.rng = rng = sembrar();
+      const s = o.rng?.estado; if (o.rng) o.rng.estado = ajeno;
+      dibujar(d); if (o.rng) o.rng.estado = s;
+      vacio = false; tex.dispose(); tex.needsUpdate = true; }, 0);
+  };
   const mat = new THREE.MeshStandardMaterial({
     map: tex, transparent: true, depthWrite: false, roughness: o.rugosidad ?? 0.92, metalness: 0,
     polygonOffset: true, polygonOffsetFactor: o.offset ?? -3, polygonOffsetUnits: o.offset ?? -3,

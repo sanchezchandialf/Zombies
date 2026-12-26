@@ -118,7 +118,7 @@ export function parchear(mat, cfg) {
     U.uMix = { value: new THREE.Vector4(mz.repB ?? 1, mz.escalaMascara ?? 0.1, mz.umbral ?? 0.5, mz.contraste ?? 3) };
   }
   const anim = cfg.anim || '';
-  mat.userData.ez = U;
+  Object.defineProperty(mat.userData, 'ez', { value: U, configurable: true });   // no enumerable: material.clone() pasa userData por JSON y volcaría las texturas
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     let f = sh.fragmentShader;

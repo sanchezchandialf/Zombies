@@ -103,7 +103,7 @@ export class Pintura {
   /** Aplica el ruido y devuelve la textura (única vez). */
   textura() {
     const R = this.res, g = this.g, img = g.getImageData(0, 0, R, R), d = img.data;
-    const ruido = crearRuido(this.semilla + 5), e = this.tam / this.ruidoEscala / R, amp = this.ruidoAmp;
+    const ruido = crearRuido(this.semilla + 5), e = this.tam / this.ruidoEscala / R, amp = this.ruidoAmp, gris = new Uint8Array(R * R);
     for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) {
       const i = (y * R + x) * 4;
       // el ruido solo actúa donde hay transición (0<v<1) y en toda la zona intermedia
@@ -112,10 +112,10 @@ export class Pintura {
       const f = 4 * v * (1 - v);                        // máximo en 0.5: no altera las zonas puras
       const o = Math.max(0, Math.min(1, v + n * amp * (0.35 + 1.4 * f)));
       const b = Math.round(o * 255);
-      d[i] = d[i + 1] = d[i + 2] = b; d[i + 3] = 255;
+      gris[y * R + x] = b;
     }
-    g.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(this.canvas);
+    this.canvas = this.g = null;                        // un solo canal: el lienzo RGBA ocupaba cuatro veces más
+    const t = new THREE.DataTexture(gris, R, R, THREE.RedFormat, THREE.UnsignedByteType);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.colorSpace = THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.generateMipmaps = true;
     t.needsUpdate = true;
@@ -154,6 +154,7 @@ export function construirSuelo(kit, o = {}) {
       mascara: tex, escalaMascara: escalaA / tam, umbral: o.umbral ?? 0.5, contraste: o.contraste ?? 3,
       repetirB: o.repetirB ?? escalaA / escalaB, desgaste: o.desgaste ?? 0.3, mojado: o.mojado ?? 0,
     });
+    kit._propios.push({ dispose: () => materiales.olvidar(mat) });
   } else {
     mat = materiales.obtener(a, { desgaste: o.desgaste, mojado: o.mojado, color: o.color });
   }
