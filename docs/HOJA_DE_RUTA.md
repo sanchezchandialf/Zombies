@@ -74,7 +74,7 @@ Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, r
 - [ ] 6.6 Accesibilidad: daltonismo, tamaño de texto, reducir sacudidas 🟢
 
 ## H7 · Rendimiento y compatibilidad
-- [ ] 7.0 Optimización sin pérdida visible. Diagnóstico hecho (`docs/OPTIMIZACION.md`; mide con `node pruebas/rendimiento.mjs`). a–g hechos el 26-12-2026 sin cambio visible; **h, i y j esperan la decisión del productor**:
+- [x] 7.0 Optimización sin pérdida visible. Diagnóstico hecho (`docs/OPTIMIZACION.md`; mide con `node pruebas/rendimiento.mjs`). Hecho el 26-12-2026 sin cambio visible:
   - [x] a. Contador de FPS (tecla F8 o `?fps=1`), para medir en un ordenador real
   - [x] b. Zombis con un tercio de los triángulos (los jefes, enteros)
   - [x] c. Mapa troceado por zonas: no procesar lo que no se ve
@@ -82,10 +82,10 @@ Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, r
   - [x] e. Sombras ceñidas a lo que se ve
   - [x] f. Sin tirones: compilar los efectos durante la carga
   - [x] g. Carga más rápida: iconos dibujados 9 veces más rápido y texturas generadas en segundo plano (guardarlas en el navegador se descartó: ~130 MB por era)
-  - [ ] h. Menos memoria: soltar las copias de texturas ya subidas 🟡
-  - [ ] i. Calidad automática en equipos lentos (resolución dinámica) y que «baja/media» reduzcan texturas de verdad 🟡
-  - [ ] j. Decidir: hoy un equipo lento recibe menos zombis a la vez 🟢 decisión
-- [ ] 7.1 Medir FPS en un PC medio y en un portátil; presets de calidad automáticos 🟡
+  - [x] h. Menos memoria: se sueltan las copias de texturas ya subidas y lo de las eras pasadas (navegador: de 319–503 MB a 98–155 MB)
+  - [x] i. Calidad «Automática» (resolución dinámica) por defecto; «baja/media» reducen texturas de verdad y los botones de Opciones actúan al momento
+  - [x] j. Decidido por el productor: todos los equipos reciben los mismos zombis (se quitó la rebaja en equipos lentos)
+- [ ] 7.1 Medir FPS en un PC medio y en un portátil (F8) y ajustar los umbrales de la calidad automática 🟡
 - [ ] 7.2 Carga más rápida: el bundle principal pesa 1,8 MB; precargar materiales 🟡
 - [ ] 7.3 Navegadores: Chrome, Firefox, Safari y Edge 🟡
 - [ ] 7.4 Decidir si hay versión móvil (controles táctiles) 🟢 decisión · 🔴 si se hace

@@ -138,12 +138,12 @@ render.transicionEra(alMedio) → Promise        // efecto de salto temporal a p
 render.puntoEnSuelo(clientX, clientY, y=0, out?) → Vector3    // ratón → mundo
 render.proyectar(pos, out?) → { x, y, visible }               // mundo → píxeles CSS
 render.luzPuntual({ x, y, z, color, intensidad, distancia }) → { pos, color, intensidad, quitar() }   // luces locales agrupadas (máx. ~12, sin sombras)
-render.calidad('baja'|'media'|'alta'|'ultra')
+render.calidad('auto'|'baja'|'media'|'alta'|'ultra')   // 'auto' = por defecto; lectura: calidadElegida, calidadActual, escalaResolucion
 render.calentar() → Promise                    // con el mapa y los jugadores creados: compila y sube a la gráfica todo lo de la era (evita tirones)
 render.camaraMenu(activo)                      // vuelo cinematográfico lento sobre el escenario para el menú
 render.camaraExterna = false                   // si es true (páginas de prueba), el render NO mueve la cámara
 ```
-Subcarpeta `src/render/materiales/` (agente Materiales): `materiales.obtener(nombre, opciones?) → Material` compartido, `materiales.lista()`; catálogo documentado en `docs/MATERIALES.md`.
+Subcarpeta `src/render/materiales/` (agente Materiales): `materiales.obtener(nombre, opciones?) → Material` compartido, `materiales.lista()`; memoria: `usar(m)` al reutilizar un material de una caché propia, `nuevaEra()`, `soltarSinUso(raices)`, `olvidar(m)`, `estado()`; catálogo documentado en `docs/MATERIALES.md`.
 
 ### §FX — `src/fx/index.js` → `crearFx(juego)`
 ```js

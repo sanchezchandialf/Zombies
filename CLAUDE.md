@@ -35,9 +35,10 @@ Shooter cenital de supervivencia por oleadas contra zombis, de 1800 a 2100, en T
 - No uses `pruebas/foto-juego.sh` (se recarga con el HMR del servidor 5173).
 
 ## Pruebas
-- Tests unitarios: `node pruebas/<modulo>.test.mjs` (combate, director, zombis…).
+- Tests unitarios: `node pruebas/<modulo>.test.mjs` (combate, director, zombis, autocalidad…).
 - Bot sin dibujar: `node pruebas/captura.mjs "<url>" /tmp/x.png --espera 15000 --eval "import('/pruebas/bot.js').then(m=>m.correr({segundos:90}))"`; maratón 1→31 con `matarCada:20, segundos:900`.
 - Rendimiento: `node pruebas/rendimiento.mjs --dias 11 [--ab]` (CPU por sistema, llamadas y triángulos por pasada, memoria). Ver skill `optimizar`.
+- Memoria real de la tarjeta y del navegador, saltando de era en la misma página: `node pruebas/memoria.mjs --dias 1,6,11 --url http://127.0.0.1:PUERTO [--calidad media]`.
 - En un ordenador real: tecla **F8** (o `?fps=1`) muestra FPS, peores cuadros, CPU, dibujos, triángulos y gráfica.
 - Regresión visual (objetivo 1.3): `node pruebas/regresion.mjs` captura 1 escena determinista por era (días 1,6,11,16,21,26; Math.random sembrado y reloj/rAF falsos, 90 pasos de 1/30 s desde que empieza la partida y la cámara ya asentada, identificadores de Three sin azar (`regresion.vite.mjs`), build aislado en puerto 4190) y la compara con `pruebas/regresion/referencia/` (captura 2 eras a la vez; ~2,5 min las 6). Al comparar dos versiones con el mismo aspecto, la diferencia media queda ≤ 0,12; por encima de 0,5, mirar la foto. La escena no tiene zombis: si tocas la horda, compara además una foto de partida real.
   - Salida: `pruebas/regresion/informe.html` (referencia | actual | diferencia + tabla verde/amarillo/rojo: % píxeles cambiados, diferencia media, luminancia, contraste, saturación, draw calls/triángulos/programas). Código de salida 1 si alguna era está en rojo, 3 si faltan referencias.
