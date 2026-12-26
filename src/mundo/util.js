@@ -207,7 +207,12 @@ const modelos = new Map();
 /** Construye una vez `fn()` (que devuelve un Group) y entrega clones que comparten geometría y materiales. */
 export function modeloCacheado(clave, fn) {
   let g = modelos.get(clave);
-  if (!g) { g = fn(); modelos.set(clave, g); }
+  if (!g) {
+    g = fn(); modelos.set(clave, g);
+    // clone() pasa userData por JSON: una malla ahí dentro se volcaría entera, texturas incluidas (cada barricada costaba un tirón)
+    const pesado = (v) => v?.isObject3D || v?.isMaterial || v?.isTexture || (Array.isArray(v) && v.some(pesado));
+    g.traverse((o) => { for (const k of Object.keys(o.userData)) if (pesado(o.userData[k])) delete o.userData[k]; });
+  }
   const c = g.clone(true);
   c.traverse((o) => { if (o.userData) o.userData = { ...o.userData, geoPropia: false }; });
   return c;
