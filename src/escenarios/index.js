@@ -104,7 +104,7 @@ function validar(juego, mapa, kit) {
   if (kit?._luces.length > 10) aviso(`${kit._luces.length} luces locales (presupuesto ≤ 10)`);
   let mallas = 0; mapa.grupo.traverse((h) => { if (h.isMesh) mallas++; });
   v.mallas = mallas;
-  if (mallas > 250) aviso(`${mallas} mallas (presupuesto ≈ 250 draw calls)`);
+  if (mallas > 450) aviso(`${mallas} mallas (presupuesto ≈ 450; van por zonas y solo se dibujan las visibles)`);
   return v;
 }
 

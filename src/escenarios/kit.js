@@ -8,12 +8,22 @@ import * as THREE from 'three';
 import { materiales, uvMundo } from '../render/materiales/index.js';
 import { CAPA } from '../nucleo/fisica.js';
 import { crearRng } from '../nucleo/util.js';
-import { cajaRedondeada, cilindro, torno, extruir, disco, matriz, crearLote, tejadoDosAguas, tejadoCuatroAguas } from './lib/geometria.js';
+import { cajaRedondeada, cilindro, torno, extruir, disco, matriz, crearLote, ZONA, claveZona, tejadoDosAguas, tejadoCuatroAguas } from './lib/geometria.js';
 import { construirSuelo, construirZona, anadirParche, construirParches, crearRuido } from './lib/suelo.js';
 import { construirEdificio, ESTILOS } from './lib/edificio.js';
 import { construirValla, construirPoste, construirCatenaria, construirFarola, construirEscalera, construirBloque, construirRoca, construirArbol, segmentos } from './lib/estructuras.js';
 
 export { crearRuido };
+
+/** Materiales que cada mapa no pide pero usan sus objetos (explosivos, cajas, vehículos, armas fijas…): se generan en paralelo con el resto. */
+const MATERIALES_OBJETOS = [
+  ['tablas_pintadas', 'ladrillo_rojo', 'hormigon', 'hierro_oxidado', 'cristal', 'cuero', 'acero_cepillado', 'acero_pintado', 'cromo'],
+  ['ladrillo_rojo', 'cristal', 'yeso', 'acero_pintado', 'teja_arabe', 'madera_lacada', 'cromo', 'acero_cepillado'],
+  ['acero_cepillado', 'laton_bronce', 'cuero', 'madera_lacada', 'cromo'],
+  ['cristal', 'tablones', 'tablas_pintadas', 'laton_bronce', 'cuero', 'tela', 'marmol'],
+  ['tablones', 'tablas_pintadas', 'tablas_viejas', 'cromo', 'hormigon_bunker', 'laton_bronce'],
+  ['tablones', 'hierro_forjado', 'tablas_pintadas', 'cromo', 'laton_bronce'],
+];
 
 export function crearKit(juego, eraIdx = 0) {
   const fisica = juego.fisica;
@@ -38,7 +48,7 @@ export function crearKit(juego, eraIdx = 0) {
 
   // ───────────── carga de materiales ─────────────
   /** Genera los materiales dando respiro al hilo: `await kit.precargar(['adoquin','hierba',…])` al empezar `construir`. */
-  kit.precargar = (lista) => materiales.precargar([...new Set(lista)]);
+  kit.precargar = (lista) => materiales.precargar([...new Set([...lista, ...(MATERIALES_OBJETOS[eraIdx] ?? [])])]);
 
   // ───────────── lotes ─────────────
   kit.lote0 = crearLote();
@@ -144,10 +154,28 @@ export function crearKit(juego, eraIdx = 0) {
   /**
    * InstancedMesh con transformación y color por instancia.
    * lista: [{ x, y=0, z, rot=0, rotX, rotZ, esc=1 | [sx,sy,sz], color }]
+   * o: { sombras, nombre, anadir, movil }. Si pesan, se reparten en una malla por zona del mapa (lo que no se ve no se dibuja) y se
+   * devuelve un grupo; `movil: true` (instancias que se mueven solas) garantiza una única InstancedMesh, siempre dibujada.
    */
   kit.instancias = (geo, material, lista, o = {}) => {
     let g = geo;
     if (!g.attributes.uv) g = uvMundo(g.clone(), materiales.info(material.name) ? material.name : 2);
+    const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    if (!o.movil && lista.length > 1 && lista.length * tris >= ZONA.minTris && !material.transparent) {
+      const zonas = new Map();
+      for (const it of lista) { const k = claveZona(it.x, it.z); let l = zonas.get(k); if (!l) zonas.set(k, (l = [])); l.push(it); }
+      if (zonas.size > 1) {
+        const gr = new THREE.Group(); gr.name = o.nombre ?? 'instancias';
+        for (const l of zonas.values()) gr.add(mallaInstancias(g, material, l, o));
+        if (o.anadir !== false) grupo.add(gr);
+        return gr;
+      }
+    }
+    const mesh = mallaInstancias(g, material, lista, o);
+    if (o.anadir !== false) grupo.add(mesh);
+    return mesh;
+  };
+  const mallaInstancias = (g, material, lista, o) => {
     const mesh = new THREE.InstancedMesh(g, material, lista.length);
     const c = new THREE.Color();
     lista.forEach((it, i) => {
@@ -157,8 +185,7 @@ export function crearKit(juego, eraIdx = 0) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.castShadow = o.sombras ?? true; mesh.receiveShadow = true; mesh.name = o.nombre ?? 'instancias';
-    mesh.frustumCulled = false;
-    if (o.anadir !== false) grupo.add(mesh);
+    mesh.frustumCulled = !o.movil;   // three calcula la esfera que envuelve a todas las instancias
     return mesh;
   };
 

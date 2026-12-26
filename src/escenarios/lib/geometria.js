@@ -114,6 +114,57 @@ function normalizar(g) {
   return r;
 }
 
+/** Lado (m) de las zonas en que se trocea el mapa y triángulos mínimos de un material para que compense trocearlo. */
+export const ZONA = { lado: 24, minTris: 2500 };
+export const claveZona = (x, z) => Math.floor(x / ZONA.lado) + ',' + Math.floor(z / ZONA.lado);
+
+function porZonas(lista, mat) {
+  let tris = 0; for (const g of lista) tris += g.attributes.position.count / 3;
+  if (tris < ZONA.minTris || mat.transparent) return [lista];   // lo transparente depende del orden de dibujo
+  const zonas = new Map();
+  for (const g of lista) {
+    g.computeBoundingBox(); const b = g.boundingBox, k = claveZona((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2);
+    let l = zonas.get(k); if (!l) zonas.set(k, (l = [])); l.push(g);
+  }
+  return zonas.values();
+}
+
+// ── Sombra del mapa: al mapa de sombra no le importa el material, así que todo lo de una zona va en una sola malla (solo posiciones).
+/** Los materiales con recorte por textura necesitan su propia sombra. */
+const sombraPropia = (mat) => mat.alphaTest > 0 || !!mat.alphaMap;
+const matSombra = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const matSombraDoble = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+matSombra.name = matSombraDoble.name = 'solo_sombra';
+
+function mallasDeSombra(mapa, nombre) {
+  const zonas = new Map();
+  for (const [mat, lista] of mapa) {
+    if (sombraPropia(mat)) continue;
+    const doble = mat.side === THREE.DoubleSide;
+    for (const g of lista) {
+      g.computeBoundingBox(); const b = g.boundingBox, k = claveZona((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2) + (doble ? 'd' : '');
+      let z = zonas.get(k); if (!z) zonas.set(k, (z = { doble, n: 0, l: [] }));
+      z.l.push(g.attributes.position.array); z.n += g.attributes.position.array.length;
+    }
+  }
+  const out = [];
+  for (const z of zonas.values()) {
+    const pos = new Float32Array(z.n); let i = 0;
+    for (const a of z.l) { pos.set(a, i); i += a.length; }
+    const geo = new THREE.BufferGeometry(), total = z.n / 3;
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, z.doble ? matSombraDoble : matSombra);
+    m.name = nombre + ':sombra'; m.castShadow = true; m.receiveShadow = false;
+    // fuera del mapa de sombra no dibuja ni un triángulo
+    geo.setDrawRange(0, 0);
+    m.onBeforeShadow = () => geo.setDrawRange(0, total);
+    m.onAfterShadow = () => geo.setDrawRange(0, 0);
+    out.push(m);
+  }
+  return out;
+}
+
 /**
  * Lote de geometría estática: acumula piezas y construye UNA malla por material (con sombras).
  *   lote.anadir(geo, material, matriz?, { uv: true | 'nombre' | número })  // uv: proyección de mundo (por defecto, según material.name)
@@ -147,18 +198,21 @@ export function crearLote() {
       return lote.anadir(g, material, matriz(cx, cy, cz, opc.rotY || 0, opc.rotX || 0, opc.rotZ || 0), opc);
     },
     cajaBase(material, cx, y0, cz, w, h, d, opc = {}) { return lote.caja(material, cx, y0 + h / 2, cz, w, h, d, opc); },
-    /** Combina otro lote dentro de éste (para estructuras reutilizables). */
+    /** Funde las piezas: una malla por material y, si pesa, por zona del mapa (así lo que no se ve no se dibuja). */
     construir({ sombras = true, nombre = 'lote', recibir = true } = {}) {
       const grupo = new THREE.Group();
       grupo.name = nombre;
+      if (sombras) for (const m of mallasDeSombra(mapa, nombre)) grupo.add(m);
       for (const [mat, lista] of mapa) {
-        const geo = mergeGeometries(lista, false);
-        if (!geo) continue;
-        geo.computeBoundingSphere(); geo.computeBoundingBox();
-        const malla = new THREE.Mesh(geo, mat);
-        malla.castShadow = sombras; malla.receiveShadow = recibir;
-        malla.name = `${nombre}:${mat.name || 'mat'}`;
-        grupo.add(malla);
+        for (const trozo of porZonas(lista, mat)) {
+          const geo = mergeGeometries(trozo, false);
+          if (!geo) continue;
+          geo.computeBoundingSphere(); geo.computeBoundingBox();
+          const malla = new THREE.Mesh(geo, mat);
+          malla.castShadow = sombras && sombraPropia(mat); malla.receiveShadow = recibir;
+          malla.name = `${nombre}:${mat.name || 'mat'}`;
+          grupo.add(malla);
+        }
         for (const g of lista) g.dispose();
       }
       mapa.clear(); piezas = 0;

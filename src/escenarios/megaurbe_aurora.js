@@ -548,7 +548,7 @@ export async function construir(juego, kit) {
       trafico.push({ x: rng.rango(-130, 130), y, z, v });
       lista.push({ x: 0, y, z, color: [CIAN, MAGENTA, 0xffffff, VIOLETA][i % 4] });
     }
-    return kit.instancias(cajaRedondeada(2.6, 0.14, 0.28, 0.03, 1), mBasico, lista, { sombras: false, nombre: 'trafico_aereo' });
+    return kit.instancias(cajaRedondeada(2.6, 0.14, 0.28, 0.03, 1), mBasico, lista, { sombras: false, nombre: 'trafico_aereo', movil: true });
   })();
   const M4 = new THREE.Matrix4();
 
