@@ -6,7 +6,9 @@
 //   uvMundo(geometria, escala | nombre) → geometría con UV por proyección de caja (en metros / escala)
 //   materiales.mezclaSuelo(a, b, { mascara }) → material que mezcla dos suelos sin repetición
 import * as THREE from 'three';
-import { crearContexto, finalizar, ruidoMacro, col } from './texturas.js';
+import { ruidoMacro } from './texturas.js';
+import { generarImagenes } from './generar.js';
+import { enTrabajador } from './trabajadores.js';
 import { parchear, reloj } from './shader.js';
 import { CATALOGO } from './catalogo/index.js';
 
@@ -47,11 +49,12 @@ function paquete(nombre, semilla = 1) {
   if (p) return p;
   const def = defs.get(nombre);
   if (!def) throw new Error('Material desconocido: ' + nombre);
-  const N = tamano(def);
-  const c = crearContexto(N, semilla * 97 + nombre.length * 13 + (nombre.charCodeAt(0) | 0));
-  def.generar(c, { semilla });
-  const im = finalizar(c);
-  p = {
+  return empaquetar(clave, def, generarImagenes(def, tamano(def), semilla));
+}
+
+function empaquetar(clave, def, im) {
+  const N = im.N;
+  const p = {
     def, N,
     map: textura(im.albedo, N, true, null),
     normalMap: textura(im.normal, N, false, im.mipNormal),
@@ -113,8 +116,15 @@ export const materiales = {
   },
   /** Texturas base (compartidas, sin repetición ajustada). */
   texturas(nombre, semilla = 1) { const p = paquete(nombre, semilla); return { map: p.map, normalMap: p.normalMap, orm: p.orm, emissiveMap: p.emissiveMap }; },
-  /** Genera de antemano (cede el hilo entre materiales). Devuelve una promesa. */
+  /** Genera de antemano: las texturas en trabajadores (en paralelo, sin parar el hilo) y luego los materiales. Devuelve una promesa. */
   async precargar(nombres, opciones = {}) {
+    const semilla = opciones.semilla ?? 1;
+    await Promise.all(nombres.map(async (n) => {
+      const def = defs.get(n), clave = n + '|' + semilla;
+      if (!def || paquetes.has(clave)) return;
+      const im = await enTrabajador(n, tamano(def), semilla);   // null si no hay trabajadores: se genera aquí mismo, abajo
+      if (im && !paquetes.has(clave)) empaquetar(clave, def, im);
+    }));
     for (const n of nombres) { materiales.obtener(n, opciones); await new Promise((r) => setTimeout(r, 0)); }
   },
   /** Ajustes globales: { anisotropia: 8, calidad: 'alta'|'media'|'baja' } (llamar antes de generar). */
