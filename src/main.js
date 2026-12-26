@@ -1,5 +1,6 @@
 // Arranque: crea el juego y registra todos los sistemas. El orden de actualización lo fija PRIORIDAD (nucleo/juego.js).
 import { Juego } from './nucleo/juego.js';
+import { crearMedidor } from './nucleo/medidor.js';
 import { crearEntrada } from './nucleo/entrada.js';
 import { crearRender } from './render/index.js';
 import { crearFx } from './fx/index.js';
@@ -31,6 +32,7 @@ export async function arrancar(contenedor = document.getElementById('juego')) {
   juego.registrar('director', crearDirector(juego));
   juego.registrar('ui', crearUI(juego));
   await juego.iniciar();
+  crearMedidor(juego); // F8: FPS y coste de dibujado
   window.juego = juego; // depuración y pruebas automáticas
   window.__lista = true;
   return juego;
