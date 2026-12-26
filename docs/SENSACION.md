@@ -34,16 +34,34 @@ Valores leídos del código el día de la medición del 2.2. ⚠ = chirría (inc
 | herramienta | 1 / 1,1 / 12 / 9 | 2 / 1,5 / 24 / 13 | 1,5 / 1,3 / 13 / 12 | 1,4 / 1,4 / 12 / 14 | 4 / 0,9 / 11 / 11 | 1,8 / 1,2 / 18 / 26·0,35 |
 | cuerpo a cuerpo | 1,6 / – / – / 7 | 1,8 / – / – / 6 | 1,5 / – / – / 9 | 1,5 / – / – / 12 | 1,8 / – / – / 10 | 2,2 / – / – / 8 |
 
-Cómo se traducen (`combate/armas.js:212`, `combate/danio.js`, `combate/especiales.js:190`):
-- **Retroceso de cámara**: muelle `render.retroceso(dir, f)` = 5,5·f m/s de impulso, en todos los disparos del jugador.
-- **Sacudida de cámara al disparar**: `min(0,5, 0,02 + 0,08·f)` durante `0,1 + 0,04·f` s, solo si `f ≥ 0,8` o cadencia < 3 (resto sin sacudida). Máximo real ≈ 0,2 (cañón de riel, f = 2,2).
-- **Parón (`congelar`)**: ×0,12 de tiempo durante 0,055 s en un crítico con ≥ 220 de daño real (o baja crítica ≥ 120); 0,085 s si ≥ 600. Cuerpo a cuerpo: ×0,15, 0,04–0,07 s si golpea. Explosión de radio ≥ 5 y daño ≥ 300 cerca: ×0,2, 0,06 s. Mínimo 0,22 s entre parones.
+## Impacto del disparo (objetivo 2.3; `src/combate/sensacion.js`)
+
+La tabla de armas de arriba es la de la medición 2.0; desde 2.3 el retroceso es por familia (±25 %) y no baja con las eras.
+
+| Familia | Retroceso 1800 → 2050 (mosquete…pulsos) | Sacudida al disparar (antes → ahora) | Parón (antes → ahora) |
+|---|---|---|---|
+| pistola | 0,65 · 0,55 · 0,45 · 0,68 · 0,45 · 0,5 | 0–0,1 → 0,14 | crítico ≥ 220 de daño → crítico que quita ≥ 50 % de vida, 0,045 s |
+| fusil (no automático) | 1 · 0,7 · – · – · – · – | 0,08–0,1 → 0,24 | crítico ≥ 220 → crítico ≥ 50 % o golpe ≥ 90 %, 0,05 s |
+| ametralladora (automáticas) | – · 0,42 · 0,3–0,38 · 0,3–0,4 · 0,28–0,38 · 0,28–0,38 | 0 → 0,09 | crítico ≥ 220 (nunca llegaba) → nunca |
+| precisión | 1,5 · 1,7 · 1,6 · 1,7 · 2 · 2,1 | 0,12–0,2 → 0,48 | crítico ≥ 220 (en 2000/2050 todos) → crítico ≥ 40 % o golpe ≥ 80 %, 0,065 s |
+| escopeta | 1,15–1,7 · 1,5–1,6 · 1,35 · 1,4 · 1,1 · 1,3 | 0,09–0,16 → 0,46 | crítico ≥ 220 → crítico ≥ 40 % o golpe ≥ 70 %, 0,055 s |
+| explosivo | – · – · – · 1,8 · 1,4 · – | 0,1–0,15 (+ explosión) → 0,5 (+ explosión) | radio ≥ 5 y daño ≥ 300 → radio ≥ 4,5 que quita ≥ 50 % a un zombi, 0,065 s |
+| chorro (llama, arco) | – · – · 0,3 · – · – · 0,3 | 0 → 0,07 | nunca → nunca |
+| cuerpo a cuerpo | 0,5 en todas | 0,14–0,25 → sin cambio | cualquier golpe → crítico ≥ 30 % o golpe ≥ 45 %, 0,05 s |
+
+- **Parón**: la duración es `dur × (0,75 + 0,5·fracción de vida quitada)`, escala de tiempo ×0,12 (explosivo ×0,2, cuerpo ×0,15). Matar un élite o jefe: 0,09 s con cualquier arma. Mínimo 0,22 s entre parones; no pisa una cámara lenta en curso.
+- **Sacudida**: disparo pesado/explosión (≥ 0,44) > golpe recibido fuerte (0,42, `jugador.js`) > disparo ligero (≤ 0,15). La mayor manda y las demás suman un 35 %; tope de trauma 0,75 (amplitud máx. ≈ 0,28 m, antes 0,5).
+- **Retroceso de cámara**: muelle de 5,5·f m/s por disparo. Llama y arco empujan de forma continua (`EMPUJE_CHORRO` 4 ≈ 0,2 m).
+- **Sincronía**: fogonazo, retroceso, trazadora (se dibuja al crearse) y sonido salen en el fotograma del disparo (`pruebas/tira-disparo.js`). Destello del zombi: ya existía (`visual.destello`, ≈ 0,14 s); se añade chispazo de golpe (amarillo si es crítico).
 - **Empuje al zombi**: `empuje` m/s sobre 70 kg (perdigones: total del disparo, repartido por acierto).
 
+## Opciones (objetivo 2.6)
+Se guardan en `eraz.ajustes` y se aplican al momento: sacudida de cámara 0–100 % (100; también escala el retroceso de cámara), ayuda de apuntado con mando 0–100 % (70), parón al golpear (sí), reducir destellos (no; atenúa las luces de fogonazo/explosión y quita el chispazo, no el destello del zombi).
+
 ### ⚠ Lo que chirría
-1. **Parón con umbral de daño absoluto (220)**: los daños suben ×7 de 1800 a 2050 → en 2000–2050 cualquier crítico de precisión (780–1300) congela y ningún fusil/ligera lo hace nunca (44–74 × 2 < 220); en 1800 solo lo hace el rifle de cazador. Debería ser relativo a la vida del zombi o a la familia (afecta a 2.3b/2.3c).
-2. **Un golpe recibido sacude más que cualquier arma**: recibir daño = 0,19–0,42 de sacudida; el arma más fuerte, 0,2. Toda arma con cadencia ≥ 3 y retroceso < 0,8 (fusiles, ligeras y pistolas desde 1850–1900) no sacude nada.
-3. **Retroceso incoherente entre eras**: las armas automáticas bajan de 1,0 (mosquete) a 0,25 (rifle de pulsos) sin que el arma «pese» menos; la `pesada` de 1900 (lanzallamas 0,05) y 2050 (cañón de arco 0,1) casi no retroceden aunque su daño por segundo es el mayor de la familia. La pistola de 1950 (magnum, 1,0) retrocede el triple que la de 2000.
+1. ~~Parón con umbral de daño absoluto (220)~~ resuelto en 2.3.
+2. ~~Un golpe recibido sacude más que cualquier arma~~ resuelto en 2.3.
+3. ~~Retroceso incoherente entre eras~~ resuelto en 2.3.
 4. **Empuje**: precisión 8 → 26 y pesada 14 → 28 → 1 de golpe entre eras; la herramienta de 2050 empuja 26 con 34 de daño (el doble de empuje que todo lo anterior) y ninguna ligera/fusil pasa de 6.
 5. **Cadencias de pistola no monótonas** (4,5 en 1900 → 1,8 en 1950 → 6 en 2000): el magnum es otra cosa, pero se siente como «la pistola de la era» que va más lenta que la anterior.
 6. **Esquiva de la cazadora 8,8 m** y recarga de 0,95 s sin indicador en pantalla.

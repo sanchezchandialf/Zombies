@@ -22,7 +22,7 @@ function montar(opc = {}) {
   const reg = { musica: [], horas: [], eras: [], mensajes: [], atraer: 0, transiciones: 0, cargas: [], mejoras: [], lentas: 0, maxVivos: 0, jefesGenerados: [] };
   juego.eventos.en('mensaje', (m) => reg.mensajes.push(m));
   juego.eventos.en('era:cambio', (e) => reg.eras.push(e));
-  juego.camaraLenta = () => { reg.lentas++; };
+  juego.camaraLenta = (e, d) => { reg.lentas++; reg.lentaArgs ||= []; reg.lentaArgs.push([e, d]); };
 
   juego.registrar('render', {
     siempre: true,
@@ -195,6 +195,7 @@ async function partidaCompleta(roles, dificultad) {
   ok(reg.horas.length > 100 && reg.horas.every((h) => h >= 0 && h < 1), 'horas válidas (0..1)');
   ok(reg.musica.some((m) => m.modo === 'jefe') && reg.musica.some((m) => m.modo === 'victoria') && reg.musica.some((m) => m.modo === 'intermedio'), 'música: jefe, intermedio y victoria');
   ok(reg.lentas >= 25, `cámara lenta en la última baja (${reg.lentas})`);
+  ok(reg.lentaArgs.filter(([e, d]) => e === 0.3 && d === 0.6).length >= 20, 'último zombi de la oleada: escala 0,3 durante 0,6 s');
   ok(juego.almacen.getItem('eraz.record.v1'), 'récord guardado');
   ok(maxTiempoSinProgreso < 120, `nunca más de 120 s sin progreso (máx ${maxTiempoSinProgreso.toFixed(1)} s)`);
   console.log(`  [${roles.join('+')} · ${dificultad}] ${cuadros} cuadros simulados (${(cuadros * 0.1 / 60).toFixed(1)} min de juego) en ${Date.now() - t0} ms · puntos ${r?.puntos} · bajas ${r?.bajas} · mejor racha ${r?.mejorRacha}`);

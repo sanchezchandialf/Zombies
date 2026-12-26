@@ -664,7 +664,7 @@ seccion('Hit-stop, fx y robustez');
   m.juego.fx = { emitir: (n, pos, o) => fxLog.push(n), trazadora: () => fxLog.push('trazadora'), destello: () => fxLog.push('destello'), crearEmisor: (n) => { fxLog.push('emisor:' + n); return { detener() { fxLog.push('detener:' + n); } }; }, calco: () => fxLog.push('calco') };
   const accion = [];
   const p = m.portador(); p.visual = { accion: (a) => accion.push(a) };
-  const d = m.diana(0, 8);
+  const d = m.diana(0, 8, { vida: 2000 });
   const rifle = m.combate.crearArma('rifle_antimaterial', p);
   p.mods.critico = 1;
   m.combate.gatillo(p, rifle, m.boca(p), 0, true, true);

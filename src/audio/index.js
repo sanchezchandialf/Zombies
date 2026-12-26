@@ -291,6 +291,17 @@ export function crearAudio(juego) {
   const pasosJ = new Map();
   let tGrunido = 1;
   let tAmbMusica = 0;
+  let proxLatido = 0;
+
+  /** Latido mientras algún jugador en pie esté por debajo del 25 % de vida (más rápido cuanto menos quede). */
+  function latir(t) {
+    if (pausado || juego.estado?.fase !== 'jugando' || t < proxLatido) return;
+    let min = 1;
+    for (const j of juego.jugadores) if (j.vivo !== false) min = Math.min(min, (j.vida ?? 1) / Math.max(1, j.vidaMax || 100));
+    if (min >= 0.25) return;
+    reproducir('latido');
+    proxLatido = t + 0.6 + 1.6 * min;
+  }
 
   const api = {
     siempre: true,
@@ -317,6 +328,7 @@ export function crearAudio(juego) {
       if (ctx.state === 'suspended' && !pausado) ctx.resume?.().catch?.(() => {});
       if (!listo()) return;
       const t = ctx.currentTime;
+      latir(t);
       // secuenciador de música (con antelación)
       if (sec) sec.avanzar(t + 0.35);
       for (const h of bucles) h.inst.tick?.(t, dt);

@@ -172,14 +172,14 @@ export function instalarEspeciales(c) {
     const semi = (def.arco ?? 100) * GRAD * 0.5;
     const tir = { ox, oz, rot, dx, dz, bando };
     const blancos = enCono(tir, alcance, semi).sort((a, b) => a.d - b.d).slice(0, def.objetivos ?? 3);
-    let golpes = 0, mejor = 0, critico = false;
+    let golpes = 0;
     for (const b of blancos) {
-      const real = c.aplicarDanio(b.ent, {
+      c.aplicarDanio(b.ent, {
         cantidad: def.danio, tipo: def.tipo ?? 'golpe', atacante: portador, arma: def, x: b.x - b.vx * radioDe(b.ent) * 0.7, z: b.z - b.vz * radioDe(b.ent) * 0.7,
         dirX: b.vx, dirZ: b.vz, empuje: (def.empuje ?? 0) * (b === blancos[0] ? 1 : 0.7), aturdimiento: def.aturdimiento, quemadura: def.quemadura,
         puedeCritico: true, probCritico: def.critico ?? 0, multCritico: def.multCritico ?? 2,
       });
-      golpes++; mejor = Math.max(mejor, real);
+      golpes++;
     }
     const col = def.tipo === 'fuego' ? 0xff9a50 : def.color ?? 0xe8ecf4;
     visuales.tajo(ox + dx * 0.3, oz + dz * 0.3, rot, alcance + 0.4, (def.arco ?? 100) * GRAD, col);
@@ -190,8 +190,7 @@ export function instalarEspeciales(c) {
       juego.render?.retroceso?.(dx, dz, 0.5);
       if (golpes) juego.render?.sacudir?.(0.1 + Math.min(0.15, golpes * 0.04), 0.12);
     }
-    if (golpes) c.congelar(0.15, 0.04 + Math.min(0.03, mejor / 8000));
-    else {
+    if (!golpes) {
       // Golpe al aire contra un muro cercano: chispas
       const m = fisica.rayo(ox, oz, dx, dz, alcance, CAPA.ESTATICO);
       if (m) juego.eventos.emitir('impacto', { x: m.x, y: oy, z: m.z, nx: m.nx, nz: m.nz, material: materialDeCuerpo(m.cuerpo), tipo: 'golpe', objetivo: null });

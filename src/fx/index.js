@@ -14,6 +14,7 @@ import { crearEscombros } from './escombros.js';
 import { crearTrazadoras } from './trazadoras.js';
 import { crearEfectos } from './efectos.js';
 import { liberarAtlas } from './atlas.js';
+import { SENSACION } from '../combate/sensacion.js';
 
 const FACTOR_CALIDAD = { baja: 0.5, media: 0.75, alta: 1, ultra: 1.25 };
 const NOMBRES = ['fogonazo', 'humo', 'sangre', 'sangre_grande', 'chispas', 'astillas', 'polvo', 'piedra', 'explosion', 'explosion_grande', 'fuego', 'gas_toxico', 'acido', 'plasma', 'electrico', 'vapor', 'casquillo', 'curacion', 'onda', 'aparicion', 'salpicadura', 'singularidad', 'llama'];
@@ -101,7 +102,7 @@ export function crearFx(juego) {
   function destello(pos, color, intensidad = 3, duracion = 0.1, radio = 6) {
     if (!pos || !asegurar()) return;
     const dur = Math.max(0.07, duracion * 1.3);
-    intensidad *= 1.5;
+    intensidad *= SENSACION.reducirDestellos ? 0.45 : 1.5;
     if (flashes.length >= 6) {
       // hace sitio al más débil si el nuevo es más fuerte
       let mi = 0; for (let i = 1; i < flashes.length; i++) if (flashes[i].int * (1 - flashes[i].t / flashes[i].dur) < flashes[mi].int * (1 - flashes[mi].t / flashes[mi].dur)) mi = i;
@@ -188,7 +189,13 @@ export function crearFx(juego) {
   const offsEv = [];
   const en = (n, fn) => offsEv.push(juego.eventos.en(n, (d) => { if (asegurar()) seguro('evento:' + n, () => fn(d)); }));
 
+  let cuadroMarca = -1, nMarcas = 0;
   en('impacto', (d) => {
+    // Marca de golpe: chispazo breve donde entra el tiro en un zombi (independiente del reparto de sangre)
+    if (d.material === 'carne' && d.objetivo?.bando === 'zombis' && d.tipo !== 'fuego' && !SENSACION.reducirDestellos) {
+      if (cuadroMarca !== juego.tiempo.cuadro) { cuadroMarca = juego.tiempo.cuadro; nMarcas = 0; }
+      if (nMarcas++ < 5) efectos.marca({ x: d.x - (d.dirX ?? 0) * 0.2, y: d.y ?? 1, z: d.z - (d.dirZ ?? 0) * 0.2 }, !!d.critico);
+    }
     if (++nImpactos > 14 && rng() < 0.6) return;
     const p = { x: d.x, y: d.y ?? 1, z: d.z };
     const dmg = d.cantidad ?? 20, crit = !!d.critico;

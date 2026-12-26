@@ -117,6 +117,12 @@ export function crearEfectos(ctx) {
     lanzar(H, x, y, z, vx, vy, vz, vida, tam0, tam1, (rng() * 4) | 0, paleta[0], paleta[1], paleta[2]);
   }
 
+  /** Chispazo de golpe sobre un zombi: estrella blanca muy corta; amarilla y mayor si es crítico. */
+  function marca(p, critico) {
+    const s = critico ? 1.15 : 0.7;
+    estrella(p.x, Y(p, 1), p.z, s, 0.08, critico ? [7, 5, 1.4, 1] : [5, 4.6, 4, 1], critico ? [3, 1.8, 0.3, 0.8] : [2.2, 2, 1.8, 0.7], [0.3, 0.2, 0.1, 0]);
+  }
+
   function fogonazo(p, op = {}) {
     const tipo = op.tipo ?? 'moderno', e = op.escala ?? 1;
     dirDe(op);
@@ -622,5 +628,5 @@ export function crearEfectos(ctx) {
     explosion: (p, o) => explosion(p, o, false), explosion_grande: (p, o) => explosion(p, o, true),
     fuego, gas_toxico: gasToxico, acido, plasma, electrico, vapor, casquillo, curacion, onda, aparicion, salpicadura, singularidad, llama,
   };
-  return { tabla, fuegoCont, explosion, sangre, sangreGrande, polvo, chispas, astillas, piedra, plasma, esquirlas };
+  return { tabla, marca, fuegoCont, explosion, sangre, sangreGrande, polvo, chispas, astillas, piedra, plasma, esquirlas };
 }

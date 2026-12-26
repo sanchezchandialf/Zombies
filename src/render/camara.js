@@ -1,6 +1,7 @@
 // Cámara de juego: cenital inclinada, sigue con suavidad al centro de los objetivos, se adelanta hacia donde se
 // mueven, se aleja si hay jugadores separados, sacudida con ruido suave, retroceso direccional y vuelo de menú.
 import * as THREE from 'three';
+import { SENSACION, TOPE_TRAUMA, PESO_EXTRA } from '../combate/sensacion.js';
 
 // dist/fov: el héroe mide ~95–110 px de alto a 720p (antes 22 m / 35º ≈ 55–70 px); el encuadre se adelanta hacia donde
 // apunta y hacia donde corre para que el espacio útil quede delante del jugador y no detrás.
@@ -17,11 +18,15 @@ export function crearCamaraJuego(camara) {
   let objetivos = [], iniciado = false, dist = CAMARA.dist, zoomVal = 1, zoomObj = 1, zoomT = 0;
   const sacudidas = []; let reloj = 0, menuActivo = false, menuMix = 0, menuAz = 0.6, fovAct = CAMARA.fov;
   const libre = { x: 0, z: 0 };
+  let traumaAct = 0;
 
   camara.fov = CAMARA.fov; camara.near = CAMARA.near; camara.far = CAMARA.far; camara.updateProjectionMatrix();
 
   const api = {
     foco, get distancia() { return dist; },
+    /** Trauma del último cuadro (0..TOPE_TRAUMA) y su amplitud ya con la intensidad de opciones. */
+    get trauma() { return traumaAct; }, get amplitud() { return traumaAct * traumaAct * SENSACION.sacudida; },
+    get desvioRetroceso() { return Math.hypot(spring.x, spring.z); },
     seguir(lista) { objetivos = lista || []; },
     sacudir(fuerza = 0.5, duracion = 0.4) {
       if (sacudidas.length > 10) sacudidas.shift();
@@ -29,7 +34,8 @@ export function crearCamaraJuego(camara) {
     },
     retroceso(dx, dz, fuerza = 0.5) {
       const l = Math.hypot(dx, dz) || 1;
-      springV.x += (dx / l) * fuerza * 5.5; springV.z += (dz / l) * fuerza * 5.5;
+      const k = fuerza * 5.5 * SENSACION.sacudida;
+      springV.x += (dx / l) * k; springV.z += (dz / l) * k;
     },
     zoom(factor = 1, duracion = 0.5) { zoomObj = factor; zoomT = Math.max(0.05, duracion); },
     menu(v) { menuActivo = !!v; },
@@ -108,14 +114,15 @@ export function crearCamaraJuego(camara) {
       const mm = suave(menuMix);
       let roll = 0;
       // ── sacudida
-      let trauma = 0;
+      let mayor = 0, suma = 0;
       for (let i = sacudidas.length - 1; i >= 0; i--) {
         const s = sacudidas[i]; s.t += dt;
         if (s.t >= s.d) { sacudidas.splice(i, 1); continue; }
-        const r = 1 - s.t / s.d; trauma += s.f * r * r;
+        const r = 1 - s.t / s.d, v = s.f * r * r; suma += v; if (v > mayor) mayor = v;
       }
-      trauma = Math.min(1, trauma);
-      const amp = trauma * trauma, escala = dist / CAMARA.dist;
+      // La mayor manda y el resto suma poco: una ráfaga o una horda no convierten la pantalla en gelatina
+      traumaAct = Math.min(TOPE_TRAUMA, mayor + PESO_EXTRA * (suma - mayor));
+      const amp = api.amplitud, escala = dist / CAMARA.dist;
 
       if (aplicar) {
         const fovObj = CAMARA.fov + mm * 7;

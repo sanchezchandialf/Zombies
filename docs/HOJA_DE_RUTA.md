@@ -34,19 +34,19 @@ Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, r
   - c. Esquiva: memoria de pulsación, invulnerabilidad clara, recarga visible
   - d. Mando: zonas muertas, curva del stick, asistencia de apuntado
   - e. Cambiar de arma y recargar: que se pueda cancelar y que siempre responda
-- [ ] 2.3 Impacto del disparo 🟡
+- [x] 2.3 Impacto del disparo 🟡 (tabla por familia en src/combate/sensacion.js; prueba: node pruebas/impacto.test.mjs)
   - a. Por familia de arma (pistola, fusil, escopeta, ametralladora, explosivo, energía): fogonazo, retroceso de cámara, trazadora y sonido sincronizados
   - b. Confirmación de impacto: destello del zombi y marca de golpe; parón solo en golpes fuertes y críticos
   - c. Coherencia entre eras: que un arma de 1800 pese tanto como una de 2050
-- [ ] 2.4 Respuesta del zombi 🟡
+- [x] 2.4 Respuesta del zombi 🟡 (aviso naranja antes del golpe, tambaleo, muertes variadas, borde rojo)
   - a. Reacción al tiro: sacudida, retroceso según el arma, tambaleo con golpes fuertes
   - b. Muertes con variedad (caída, salir despedido, desmembrar con armas pesadas)
   - c. Ataques del zombi avisados antes de golpear, para que el daño que recibes se sienta justo
   - d. Daño recibido: borde rojo, indicador de dirección, parón corto
-- [ ] 2.5 Ritmo de la partida 🟢
+- [x] 2.5 Ritmo de la partida 🟢 (cámara lenta con el último zombi, imán de recogidas, latido)
   - a. Cámara lenta breve con el último zombi de la oleada
   - b. Imán de recogidas, aviso de inicio y fin de oleada, latido con poca vida
-- [ ] 2.6 Ajustes de sensación en opciones: intensidad de sacudida, asistencia de apuntado, parón sí/no (adelanta parte de 6.6) 🟢
+- [x] 2.6 Ajustes de sensación en opciones: intensidad de sacudida, asistencia de apuntado, parón sí/no (adelanta parte de 6.6) 🟢
 - [ ] 2.7 Tu prueba de juego (la antigua 2.4): lista guiada de 15 minutos por era y formulario corto; con eso armo la lista de ajustes finales 🟢 (te toca a ti)
 
 ## H3 · Equilibrio y progresión

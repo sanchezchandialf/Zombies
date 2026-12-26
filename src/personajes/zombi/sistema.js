@@ -12,6 +12,7 @@ import { RIM_ZOMBI } from './materiales.js';
 
 const TINTE = {
   ralentizado: [0.12, 0.34, 0.8, 0.38], envenenado: [0.18, 0.62, 0.08, 0.34], furia: [0.85, 0.06, 0.04, 0.32],
+  aviso: [1.0, 0.36, 0.03, 0.55],
 };
 const NINGUNO = [0, 0, 0, 0];
 
@@ -37,7 +38,12 @@ class VisualZombi {
   mover(vx, vz) { this.vx = vx; this.vz = vz; }
   accion(nombre, o = {}) {
     if (!this.vivo) return;
-    if (nombre === 'golpe') { this.golpe = { t: 0, dur: Math.max(0.2, o.duracion || 0.3), dx: o.dirX || 0, dz: o.dirZ || 0, fuerza: 1 }; return; }
+    if (nombre === 'golpe') {
+      const g = this.golpe, fz = o.fuerza ?? 1;
+      // otro impacto casi a la vez (perdigones): no reinicia a menos fuerza
+      if (g && g.t < 0.08 && g.fuerza >= fz) return;
+      this.golpe = { t: 0, dur: Math.max(0.2, o.duracion || 0.3), dx: o.dirX || 0, dz: o.dirZ || 0, fuerza: fz }; return;
+    }
     if (nombre === 'cuerpo') nombre = 'atacar';
     if (!(nombre in DUR_ACCION)) return;
     this.acc = { n: nombre, t: 0, dur: Math.max(0.2, o.duracion || DUR_ACCION[nombre]), dx: o.dirX || 0, dz: o.dirZ || 0, salto: !!o.salto };
@@ -103,7 +109,10 @@ export function crearVisualesZombis(juego) {
         // estados → tinte / brillo
         let tg = NINGUNO;
         if (it.st.furia) tg = TINTE.furia; else if (it.st.envenenado) tg = TINTE.envenenado; else if (it.st.ralentizado) tg = TINTE.ralentizado;
-        const T = it.tinte, a = Math.min(1, dt * 6);
+        // aviso de ataque: se enciende durante la preparación (antes de que el golpe haga daño)
+        const avisa = it.acc && it.acc.n === 'atacar' && !it.acc.salto && it.acc.t < it.acc.dur * 0.5;
+        if (avisa) tg = TINTE.aviso;
+        const T = it.tinte, a = Math.min(1, dt * (avisa ? 16 : 6));
         T[0] += (tg[0] - T[0]) * a; T[1] += (tg[1] - T[1]) * a; T[2] += (tg[2] - T[2]) * a; T[3] += (tg[3] - T[3]) * a;
         const fx = it.fx;
         fx[0] = it.st.ardiendo ? 0.5 + 0.3 * Math.sin(t * 17 + it.desfase) : (it.st.furia ? 0.1 + 0.05 * Math.sin(t * 9) : Math.max(0, fx[0] - dt * 2));

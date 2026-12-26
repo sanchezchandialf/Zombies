@@ -90,9 +90,9 @@
 .ez .vineta { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 48%, rgba(150,0,0,.5) 82%, rgba(110,0,0,.75) 100%); transition: opacity .25s; }
 .ez .vineta.latido { animation: ez-vineta 1.1s ease-in-out infinite; }
 @keyframes ez-vineta { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.7); } }
-.ez .flash-danio { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 9em 1em rgba(230,30,20,.7); }
+.ez .flash-danio { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 calc(4em + var(--f, 1) * 7em) calc(var(--f, 1) * 1.6em) rgba(230,30,20,.75); }
 .ez .flash-danio.on { animation: ez-flash .4s ease-out; }
-@keyframes ez-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ez-flash { 0% { opacity: var(--f, 1); } 100% { opacity: 0; } }
 
 /* ── Panel de jugador ─────────────────────────────────────────────────────────────────────────────────────────── */
 .ez .hud-jugs { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 1.6em 1.4em; display: flex; align-items: flex-end; justify-content: space-between; }

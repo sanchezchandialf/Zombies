@@ -472,6 +472,11 @@ def('jugador_danio', 0.6, (c, t, o) => {
   gruñido({ f0: 175 * p, f1: 120 * p, dur: 0.32, v: o.r < 0.5 ? 'a' : 'e', rasp: 0.2, aire: 0.5, g: 0.5, a: 0.015, vib: [14, 20], rev: 0.25 })(c, t, { p: 1, r: o.r });
   osc(c, 'sine', 95, t, 0.1, { f1: 55, g: 0.28, a: 0.002 });
 }, { prio: 6, g: 0.85, enf: 0.18, max: 2 });
+// latido con poca vida (dos golpes graves)
+def('latido', 0.55, (c, t) => {
+  osc(c, 'sine', 70, t, 0.13, { f1: 42, g: 0.6, a: 0.006 });
+  osc(c, 'sine', 62, t + 0.2, 0.15, { f1: 38, g: 0.42, a: 0.006 });
+}, { prio: 5, g: 0.9, enf: 0.3, max: 1 });
 def('jugador_muerte', 1.8, (c, t, o) => {
   gruñido({ f0: 210 * o.p, f1: 70 * o.p, dur: 1.2, v: 'o', rasp: 0.25, aire: 0.55, g: 0.5, a: 0.04, vib: [9, 25], rev: 0.5 })(c, t, { p: 1, r: o.r });
   osc(c, 'sine', 80, t + 0.9, 0.5, { f1: 30, g: 0.5, a: 0.003 });

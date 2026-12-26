@@ -1,6 +1,7 @@
 // Daño: aplicarDanio (modificadores, fuego amigo, críticos, eventos) y explotar (radial con muros y reacción en cadena).
 import { CAPA } from '../nucleo/fisica.js';
 import { entidadDe, factorBando, radioDe, posDe, alturaImpacto, ALTURA_PECHO, finito } from './util.js';
+import { SENSACION, FAMILIAS, paronDe } from './sensacion.js';
 
 const _p = { x: 0, z: 0 };
 const MASCARA_EXPLOSION = CAPA.JUGADOR | CAPA.ZOMBI | CAPA.VEHICULO | CAPA.PROP | CAPA.ESTRUCTURA;
@@ -90,18 +91,33 @@ export function instalarDanio(c) {
         dirX, dirZ, cantidad: real, critico,
       });
     }
-    // Congelación de impacto: críticos potentes y bajas de golpe seco
-    if (!area && !info.continuo && real > 0 && ((critico && real >= 220) || (murio && critico && real >= 120))) {
-      c.congelar(0.12, critico && real >= 600 ? 0.085 : 0.055);
+    // Parón: según la familia del arma y lo que el golpe quita de la vida del objetivo (ver sensacion.js)
+    if (!area && real > 0 && atacante?.indice !== undefined && objetivo.bando === 'zombis') {
+      const elite = !!(objetivo.elite || objetivo.esJefe);
+      // El daño continuo (llama, arco) solo congela al rematar a un élite o jefe
+      if (!info.continuo || (murio && elite)) {
+        const p = paronDe(info.arma, { frac: fraccion(objetivo, real), critico: !!completo.critico, muerte: murio, elite });
+        if (p) c.congelar(p.escala, p.dur);
+      }
+    } else if (area && murio && real > 0 && atacante?.indice !== undefined && (objetivo.elite || objetivo.esJefe)) {
+      const p = paronDe(info.arma, { muerte: true, elite: true });
+      c.congelar(p.escala, p.dur);
     }
     return real;
+  };
+
+  /** Parte de la vida máxima del objetivo que se lleva un golpe (0 si no se sabe). */
+  const fraccion = (objetivo, real) => {
+    const max = objetivo.vidaMax ?? objetivo.vidaIni;
+    return max > 0 ? Math.min(1, real / max) : 0;
   };
 
   /** Congelación de impacto (cámara lenta muy breve). Limitada para no encadenarse. */
   let ultimaCongelacion = -1;
   c.congelar = function congelar(escala, duracion) {
     const t = juego.tiempo.real;
-    if (t - ultimaCongelacion < 0.22) return;
+    // Desactivable en opciones; no pisa una cámara lenta en curso (último zombi, muerte de jefe)
+    if (!SENSACION.paron || juego._escalaT > 0 || t - ultimaCongelacion < 0.22) return;
     ultimaCongelacion = t;
     juego.camaraLenta?.(escala, duracion);
   };
@@ -154,6 +170,7 @@ export function instalarDanio(c) {
     const empuje = o.empuje ?? 0;
     if (empuje !== 0) fisica.impulsoRadial(x, z, radio, empuje * 70, CAPA.PROP | CAPA.VEHICULO);
 
+    let fracMax = 0; // mayor parte de vida que se lleva a un zombi (para el parón)
     const cuerpos = fisica.enCirculo(x, z, radio, MASCARA_EXPLOSION, []);
     const vistos = new Set();
     for (let i = 0; i < cuerpos.length; i++) {
@@ -173,12 +190,13 @@ export function instalarDanio(c) {
       const ux = d > 1e-4 ? dx / d : 0, uz = d > 1e-4 ? dz / d : 1;
       const duro = (cuerpo.capa & (CAPA.ESTRUCTURA | CAPA.VEHICULO)) !== 0;
       const fisico = (cuerpo.capa & (CAPA.PROP | CAPA.VEHICULO)) !== 0;
-      c.aplicarDanio(ent, {
+      const real = c.aplicarDanio(ent, {
         cantidad: danio * f * (duro ? (o.danioEstructuras ?? 1) : 1),
         tipo, atacante, arma: o.arma ?? null, x: _p.x, z: _p.z, y: 0.9, dirX: ux, dirZ: uz,
         empuje: fisico ? 0 : empuje * f, aturdimiento: (o.aturdimiento ?? 0) * f, area: true,
         quemadura: o.quemadura, bando: o.bando,
       });
+      if (ent.bando === 'zombis') fracMax = Math.max(fracMax, fraccion(ent, real));
     }
 
     c.inflamarGas?.(x, z, radio, tipo);
@@ -190,7 +208,8 @@ export function instalarDanio(c) {
     const grande = Math.min(1, radio / 9) * Math.min(1, (danio + 120) / 520);
     const k = grande * Math.max(0, 1 - cerca / 30);
     if (k > 0.04) juego.render?.sacudir?.(Math.min(1, 0.18 + k * 1.2), 0.25 + k * 0.4);
-    if (radio >= 5 && danio >= 300 && cerca < 22) c.congelar(0.2, 0.06);
+    const pe = FAMILIAS.explosivo.paron;
+    if (radio >= 4.5 && cerca < 22 && fracMax >= pe.golpe) c.congelar(pe.escala, pe.dur);
   }
 
   /** Procesa las reacciones en cadena que han vencido. */

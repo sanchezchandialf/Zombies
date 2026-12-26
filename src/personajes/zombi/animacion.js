@@ -110,8 +110,13 @@ export function animarVivo(it, dt, t) {
       A[J.TORSO * 3] += 0.34 * f * env; A[J.TORSO * 3 + 2] += -0.3 * r * env;
       A[J.CABEZA * 3] += 0.4 * f * env * 1.2; A[J.CABEZA * 3 + 2] += -0.3 * r * env;
       A[J.BRAZO_I * 3] += 0.4 * f * env; A[J.BRAZO_D * 3] += 0.4 * f * env;
-      q.ofz += 0.05 * f * env; q.ofx += 0.05 * r * env;
+      q.ofz += 0.12 * f * env; q.ofx += 0.12 * r * env;       // el cuerpo cede en la dirección del tiro
       A[J.MANDIBULA * 3] += 0.3 * env;
+      if (g.fuerza > 1.4) {                                    // golpe fuerte: se vence hacia atrás y trastabilla
+        const w = Math.sin(Math.PI * u) * (g.fuerza - 1.4);
+        q.pitch += 0.28 * f * w; q.roll += -0.22 * r * w + 0.1 * Math.sin(u * 14) * w;
+        A[J.MUSLO_I * 3] += -0.45 * w; A[J.TIBIA_I * 3] += 0.6 * w; q.oy -= 0.08 * w;
+      }
     }
   }
 }
@@ -120,9 +125,13 @@ function accion(it, ac, u, t, A, q, P, k) {
   const n = ac.n;
   const IA = J.BRAZO_I * 3, DA = J.BRAZO_D * 3, IE = J.ANTEBRAZO_I * 3, DE = J.ANTEBRAZO_D * 3, TO = J.TORSO * 3, CA = J.CABEZA * 3, MA = J.MANDIBULA * 3;
   if (n === 'atacar' || n === 'cuerpo') {
-    // 0–.38 amago hacia atrás · .38–.5 golpe · .5–1 recuperación
-    const B = u < 0.38 ? sm(0, 0.38, u) : 1 - sm(0.38, 0.5, u);
-    const F = u < 0.38 ? 0 : u < 0.5 ? sm(0.38, 0.5, u) : 1 - sm(0.5, 1, u);
+    // 0–.42 preparación (alza y se encoge, se aguanta) · .42–.5 golpe · .5–1 recuperación
+    const B = u < 0.42 ? sm(0, 0.26, u) : 1 - sm(0.42, 0.5, u);
+    const F = u < 0.42 ? 0 : u < 0.5 ? sm(0.42, 0.5, u) : 1 - sm(0.5, 1, u);
+    if (!ac.salto) {
+      q.oy += -0.13 * B; A[J.TIBIA_I * 3] += 0.3 * B; A[J.TIBIA_D * 3] += 0.3 * B; A[J.MUSLO_I * 3] += -0.18 * B; A[J.MUSLO_D * 3] += -0.18 * B;
+      A[IA + 2] += sgnOut(0.55, -1) * B; A[DA + 2] += sgnOut(0.55, 1) * B;          // brazos abiertos: se lee desde arriba
+    }
     const mole = it.clase === 'mole';
     const alza = mole ? -3.0 : -2.5;
     if (mole) {

@@ -19,8 +19,9 @@ import { crearHud } from './hud.js';
 import { crearMomentos } from './momentos.js';
 import { crearPantallas } from './pantallas.js';
 import { crearPausa } from './pausa.js';
+import { SENSACION } from '../combate/sensacion.js';
 
-const AJUSTES_DEF = { calidad: null, vol: [0.8, 0.6, 0.9], dificultad: 'normal', minimapa: true, numeros: true, sacudida: true };
+const AJUSTES_DEF = { calidad: null, vol: [0.8, 0.6, 0.9], dificultad: 'normal', minimapa: true, numeros: true, sacudida: 1, asistencia: 0.7, paron: true, reducirDestellos: false };
 
 function inyectarCss() {
   if (document.getElementById('ez-estilos')) return;
@@ -47,6 +48,7 @@ export function crearUI(juego) {
   // ── contexto compartido por los módulos ─────────────────────────────────────────────────────────────────────────
   const offs = [];
   const ajustes = { ...AJUSTES_DEF, ...(guardado.leer('ajustes', {}) || {}) };
+  if (typeof ajustes.sacudida === 'boolean') ajustes.sacudida = ajustes.sacudida ? 1 : 0; // ajustes guardados antiguos
   const ctx = {
     juego, raiz, capas, ajustes,
     eraForzada: null,
@@ -56,6 +58,12 @@ export function crearUI(juego) {
     aplicarAjustes() {
       if (ajustes.calidad && !juego.opciones?.calidad) { try { juego.render?.calidad?.(ajustes.calidad); } catch (e) { console.error('[ui] calidad', e); } }
       try { juego.audio?.volumen?.(ajustes.vol[0], ajustes.vol[1], ajustes.vol[2]); } catch (e) { console.error('[ui] volumen', e); }
+      // Sensación (2.6): sacudida, asistencia de apuntado con mando, parón y destellos
+      const n01 = (v, def) => (Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : def);
+      SENSACION.sacudida = n01(ajustes.sacudida, 1);
+      SENSACION.paron = ajustes.paron !== false;
+      SENSACION.reducirDestellos = !!ajustes.reducirDestellos;
+      if (juego.entrada) juego.entrada.asistencia = n01(ajustes.asistencia, 0.7);
       raiz.classList.toggle('ez-sin-numeros', !ajustes.numeros);
       raiz.classList.toggle('ez-sin-minimapa', !ajustes.minimapa);
     },

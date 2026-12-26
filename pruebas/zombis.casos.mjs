@@ -408,4 +408,43 @@ export async function pruebas({ ok, seccion, montar, correr }) {
     ok(med < 2, `mediana de actualizar < 2 ms (${med.toFixed(2)} ms)`);
     ok(p95 < 5, `p95 de actualizar < 5 ms (GC incl.: ${p95.toFixed(2)} ms)`);
   }
+
+  seccion('Respuesta del zombi: preparación visible del ataque y reacción al tiro');
+  {
+    const prueba = (huir) => {
+      const { juego, sis } = montar();
+      const j = new JugadorFalso(juego, 0, 0, { masa: 1e6 });
+      const z = sis.generar('caminante', 0, 1.3, { emerger: false });
+      let t = 0, tAtk = null, tGolpe = null, dur = 0;
+      correr(juego, 2, 1 / 60, () => {
+        t += 1 / 60;
+        if (z.atk && tAtk === null) { tAtk = t; dur = z.atk.dur; if (huir) { j.cuerpo.x = j.pos.x = 0; j.cuerpo.z = j.pos.z = -4; } }
+        if (j.golpes && tGolpe === null) tGolpe = t;
+      });
+      return { tAtk, tGolpe, dur };
+    };
+    const a = prueba(false), b = prueba(true);
+    ok(a.tAtk !== null && a.dur >= 0.25 && a.dur <= 0.4, `el ataque tiene preparación de ${a.dur} s`);
+    ok(a.tGolpe !== null && a.tGolpe - a.tAtk >= a.dur - 0.02, `el daño entra al final de la preparación (${(a.tGolpe - a.tAtk).toFixed(2)} s)`);
+    ok(b.tAtk !== null && b.tGolpe === null, 'si el jugador sale del alcance durante la preparación, no hay daño');
+  }
+  {
+    const { juego, sis } = montar();
+    new JugadorFalso(juego, 0, 20, { masa: 1e6 });
+    const z = sis.generar('caminante', 0, 0, { emerger: false, vida: 1000 });
+    const jefe = sis.generarJefe('coracero', 8, 0);
+    jefe.tInvul = 0;
+    const acciones = [];
+    const espiar = (e) => { e.visual.accion = (n, o) => acciones.push({ e, n, ...o }); };
+    espiar(z); espiar(jefe);
+    const tiro = { cantidad: 10, tipo: 'bala', dirX: 0, dirZ: -1 };
+    z.recibirDanio({ ...tiro, empuje: 2 });
+    const flojo = acciones.at(-1).fuerza;
+    ok(z.tTambaleo <= 0, 'un tiro flojo sacude pero no hace tambalear');
+    juego.tiempo.ahora += 1; sis.sis.ahora = juego.tiempo.ahora;
+    z.recibirDanio({ ...tiro, empuje: 14 });
+    ok(acciones.at(-1).fuerza > flojo && z.tTambaleo > 0, `un golpe fuerte sacude más (${flojo.toFixed(2)} → ${acciones.at(-1).fuerza.toFixed(2)}) y tambalea`);
+    jefe.recibirDanio({ ...tiro, empuje: 14 });
+    ok(acciones.at(-1).e === jefe && acciones.at(-1).fuerza < 1 && jefe.tTambaleo <= 0, 'el jefe reacciona menos y no se tambalea');
+  }
 }

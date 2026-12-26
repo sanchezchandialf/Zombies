@@ -153,6 +153,9 @@ export function crearHud(ctx) {
   ctx.en('jugador:danio', (d) => {
     const p = paneles.get(d.jugador?.indice); if (!p) return;
     relanzar(p.el, 'golpe');
+    // borde rojo proporcional al golpe
+    const frac = (d.cantidad || 0) / Math.max(1, d.jugador?.vidaMax || 100);
+    flash.style.setProperty('--f', limitar(0.3 + frac * 4, 0.3, 1).toFixed(2));
     relanzar(flash, 'on');
   });
   ctx.en('jugador:curado', (d) => {
@@ -357,7 +360,7 @@ export function crearHud(ctx) {
     for (const j of juego.jugadores) { if (j.vivo === false) continue; hayVivo = true; minF = Math.min(minF, (j.vida ?? 0) / Math.max(1, j.vidaMax || 100)); }
     const critica = hayVivo ? limitar((0.38 - minF) / 0.38, 0, 1) : 0;
     estilo(vineta, 'opacity', critica.toFixed(2));
-    clase(vineta, 'latido', critica > 0.55);
+    clase(vineta, 'latido', hayVivo && minF < 0.25);
     hudMundo.actualizar(dt);
     minimapa.actualizar(dt);
   }

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MASCARA_BALA } from '../nucleo/fisica.js';
 import { ARMAS } from '../datos/armas.js';
+import { familiaDe, sacudidaDisparo, EMPUJE_CHORRO } from './sensacion.js';
 import { GRAD, entidadDe, filtroBalas, factorCaida, costePerforar, materialDeCuerpo, alturaImpacto } from './util.js';
 
 const COLOR_ENERGIA = { pulso: 0x66e8ff, aguja: 0xff7ad9, riel: 0xbfd6ff, arco: 0xb08cff };
@@ -66,6 +67,10 @@ export function instalarArmas(c) {
     }
     if (inst.sobrecalentado && inst.calor < 0.4) { inst.sobrecalentado = false; juego.eventos.emitir('arma:enfriada', { portador, arma: def }); }
     if (inst._emisor && juego.tiempo.ahora - inst._ultimo > 0.12) { inst._emisor.detener?.(); inst._emisor = null; }
+    // Llama y arco: empuje de cámara continuo y suave mientras sale el chorro
+    if (portador?.indice !== undefined && familiaDe(def) === 'chorro' && juego.tiempo.ahora - inst._ultimo < 1 / Math.max(1, def.cadencia ?? 1) + 0.02) {
+      juego.render?.retroceso?.(inst._dx, inst._dz, EMPUJE_CHORRO * ((def.retroceso ?? 0.3) / 0.3) * dt);
+    }
     // Recarga
     if (inst.recargando) {
       inst._recT += dt;
@@ -210,8 +215,9 @@ export function instalarArmas(c) {
     // Cámara: solo para jugadores humanos (los emplazamientos y torretas no la sacuden)
     if (portador && portador.indice !== undefined) {
       const f = def.retroceso ?? 0.5;
-      juego.render?.retroceso?.(dx, dz, f);
-      if (f >= 0.8 || (def.cadencia ?? 1) < 3) juego.render?.sacudir?.(Math.min(0.5, 0.02 + f * 0.08), 0.1 + f * 0.04);
+      if (familiaDe(def) === 'chorro') { tir.inst._dx = dx; tir.inst._dz = dz; }
+      else juego.render?.retroceso?.(dx, dz, f);
+      juego.render?.sacudir?.(sacudidaDisparo(def), 0.1 + Math.min(2.2, f) * 0.05);
     }
     portador?.alDisparar?.(def);
   }

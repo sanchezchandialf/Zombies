@@ -11,7 +11,7 @@ const TIPOS = {
   municion: { modelo: municionEra, color: 0xff4a36, cantidad: 0.5, escala: 1.5, nombre: 'Munición' },
   potenciador: { modelo: potenciadorEra, color: 0xffc233, cantidad: 12, escala: 1.35, nombre: 'Potenciador' },
 };
-const RADIO_RECOGER = 0.95, RADIO_IMAN = 2.4, CADUCIDAD = 28, PARPADEO = 7, MAX_ACTIVAS = 16;
+const RADIO_RECOGER = 0.95, RADIO_IMAN = 2.5, CADUCIDAD = 28, PARPADEO = 7, MAX_ACTIVAS = 16;
 
 let texHaz = null;
 const hazMats = new Map();

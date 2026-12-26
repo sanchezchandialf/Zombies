@@ -13,7 +13,11 @@ import { crearJefeIA } from '../ia/jefes.js';
 const FACTORES_DIFICULTAD = {
   facil: { vida: 0.8, danio: 0.75 }, normal: { vida: 1, danio: 1 }, dificil: { vida: 1.25, danio: 1.2 },
 };
-const ANTICIPACION = { caminante: 0.45, corredor: 0.22, acorazado: 0.55, escupidor: 0.5, apestado: 0.5, mole: 0.75, aullador: 0.4, detonador: 0.3 };
+// Preparación visible del golpe (s): el daño entra al final y solo si el blanco sigue a `alcanceA + MARGEN_GOLPE`.
+const ANTICIPACION = { caminante: 0.4, corredor: 0.26, acorazado: 0.5, escupidor: 0.45, apestado: 0.45, mole: 0.7, aullador: 0.4, detonador: 0.3 };
+const MARGEN_GOLPE = 0.35;
+// Reacción al tiro: los golpes dentro de la misma ventana (perdigones, ráfagas muy seguidas) suman fuerza.
+const VENTANA_GOLPE = 0.1, AGUANTE = { mole: 0.5, acorazado: 0.7 };
 const TAMBALEO = { caminante: 0.36, corredor: 0.08, acorazado: 0.1, escupidor: 0.2, apestado: 0.28, mole: 0.05, aullador: 0.22, detonador: 0.1 };
 const GIRO_DIR = { caminante: 4.2, corredor: 7.5, acorazado: 2.6, escupidor: 4.5, apestado: 3.2, mole: 2.4, aullador: 4.5, detonador: 6 };
 const GIRO_ROT = { caminante: 5.2, corredor: 10, acorazado: 1.7, escupidor: 6, apestado: 3.4, mole: 2.2, aullador: 6, detonador: 8 };
@@ -103,6 +107,7 @@ export class Zombi {
     this.tArde = 0; this.dpsArde = 0; this.atacanteFuego = null; this.tTickFuego = 0;
     this.tFuria = 0;
     this.tCoolAtaque = 0; this.atk = null;
+    this.tTambaleo = 0; this.proxTambaleo = 0; this.tAcum = -9; this.empujeAcum = 0; this.danioAcum = 0;
     this.tUltimoGolpe = -9; this.ultimoAtacante = null; this.tChispa = 0;
     this.bloqueador = null; this.tBloqueo = -9; this.muroTocado = -9; this.muroNx = 0; this.muroNz = 0;
     this.ultimoContacto = null;
@@ -180,7 +185,7 @@ export class Zombi {
     this.vida -= cant;
     this.tUltimoGolpe = sis.ahora; this.ultimoAtacante = info.atacante || this.ultimoAtacante;
     if (info.empuje) this.empujar(dx * info.empuje * 70, dz * info.empuje * 70);   // empuje del contrato ≈ m/s sobre 70 kg
-    if (this.tAturdido <= 0 || this.vida <= 0 || true) this.visual.accion('golpe', { dirX: dx, dirZ: dz, duracion: 0.25 });
+    this._reaccionar(info, cant, dx, dz);
     this.visual.destello?.();
     if (rebote && sis.ahora - this.tChispa > 0.07) {
       this.tChispa = sis.ahora;
@@ -194,6 +199,20 @@ export class Zombi {
       this.morir({ ...info, dirX: dx, dirZ: dz, danioFinal: cant });
     }
     return cant;
+  }
+
+  /** Sacudida del cuerpo según el empuje y el daño del golpe; con golpes fuertes, tambaleo breve (los jefes, casi nada). */
+  _reaccionar(info, cant, dx, dz) {
+    const t = this.sis.ahora;
+    if (t - this.tAcum > VENTANA_GOLPE) { this.empujeAcum = 0; this.danioAcum = 0; this.tAcum = t; }
+    this.empujeAcum += info.empuje || 0; this.danioAcum += cant;
+    const aguante = this.esJefe ? 0.35 : AGUANTE[this.def.id] ?? 1;
+    const frac = this.danioAcum / this.vidaMax;
+    const fuerte = !this.esJefe && !info.continuo && !info.dot && (this.empujeAcum >= 9 || frac >= 0.4) && aguante >= 0.7;
+    let fuerza = Math.min(2.4, 0.6 + this.empujeAcum / 12 + frac) * aguante;
+    if (info.continuo || info.dot || info.tipo === 'fuego') fuerza *= 0.4;
+    if (fuerte && t >= this.proxTambaleo) { this.tTambaleo = 0.3 * aguante; this.proxTambaleo = t + 0.9; }
+    this.visual.accion('golpe', { dirX: dx, dirZ: dz, duracion: this.tTambaleo > 0 ? 0.45 : 0.25, fuerza });
   }
 
   aturdir(s) {
@@ -372,7 +391,7 @@ export class Zombi {
     const dx = obj.pos.x - this.pos.x, dz = obj.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1;
     this.atk = { obj, t: 0, dur, dx: dx / l, dz: dz / l, mult: 1 };
     this.mirarX = dx / l; this.mirarZ = dz / l;
-    this.visual.accion('atacar', { duracion: dur + 0.25, dirX: dx / l, dirZ: dz / l });
+    this.visual.accion('atacar', { duracion: dur * 2, dirX: dx / l, dirZ: dz / l });   // el golpe visual cae en u = 0,5
     sis.juego.audio?.reproducir?.('zombi_ataque', { x: this.pos.x, z: this.pos.z, volumen: 0.4 });
   }
 
@@ -384,7 +403,7 @@ export class Zombi {
     a.t += dt;
     if (a.t < a.dur) { this.mirarX = dx / d; this.mirarZ = dz / d; return; }
     // golpe
-    const alc = this.alcanceA(obj) + 0.55;
+    const alc = this.alcanceA(obj) + MARGEN_GOLPE;
     if (d <= alc) this.golpear(obj, dx / d, dz / d, a.mult);
     this.tCoolAtaque = this.sis.ahora + (1 / this.cadenciaAtaque) * (0.9 + this.rng() * 0.3);
     this.atk = null; this.mirarX = this.mirarZ = 0;
@@ -419,6 +438,7 @@ export class Zombi {
     if (this.tAturdido > 0) { this.tAturdido -= dt; if (this.tAturdido <= 0) this.alDesaturdir?.(); }
     if (this.tLento > 0) { this.tLento -= dt; if (this.tLento <= 0) { this.factorLento = 1; this.visual.estado('ralentizado', false); } }
     if (this.tFuria > 0) { this.tFuria -= dt; if (this.tFuria <= 0) this.visual.estado('furia', false); }
+    if (this.tTambaleo > 0) this.tTambaleo -= dt;
     if (this.tArde > 0) {
       this.tArde -= dt; this.tTickFuego -= dt;
       if (this.tTickFuego <= 0) {
@@ -452,6 +472,7 @@ export class Zombi {
     if (this.tAturdido > 0 || this.tEmerge > 0) vf = 0;
     else if (kb2 > 4) vf *= 0.35;
     if (this.atk) vf *= 0.08;
+    if (this.tTambaleo > 0) vf *= 0.25;
     const k = Math.min(1, this.giro * dt);
     this.mx += (this.deseoX - this.mx) * k; this.mz += (this.deseoZ - this.mz) * k;
     const rap = this.velBase * this.velMul * vf * this.factorLento * (this.tFuria > 0 ? 1.4 : 1) * (this.tArde > 0 && !this.esJefe ? 1.15 : 1);
@@ -499,9 +520,9 @@ export class Zombi {
     if (i >= 0) { lista[i] = lista[lista.length - 1]; lista.pop(); }
     sis.fisica.eliminarCuerpo(this.cuerpo);
     const dirX = info.dirX ?? 0, dirZ = info.dirZ ?? 0;
-    const fuerza = limitar(0.25 + (info.danioFinal ?? info.cantidad ?? 0) / Math.max(30, this.vidaMax * 0.6) + (info.tipo === 'explosivo' ? 1 : 0) + (info.empuje ? Math.min(1, info.empuje / (this.masa * 8)) : 0), 0, 3);
+    const fuerza = limitar(0.25 + (info.danioFinal ?? info.cantidad ?? 0) / Math.max(30, this.vidaMax * 0.6) + (info.tipo === 'explosivo' ? 1 : 0) + Math.min(0.8, this.empujeAcum / 30), 0, 3);
     this.visual.estado('ardiendo', false); this.visual.estado('ralentizado', false); this.visual.estado('furia', false); this.visual.estado('cargando', false);
-    this.visual.morir({ dirX, dirZ, fuerza, tipo: info.tipo || 'bala' });
+    this.visual.morir({ dirX, dirZ, fuerza, tipo: info.tipo || 'bala', pesado: this.empujeAcum >= 12 });
     if (this.ia) this.ia.alMorir(info);
     juego.eventos.emitir('zombi:muerte', { zombi: this, info, atacante: info.atacante || this.ultimoAtacante });
     if (this.esJefe) juego.eventos.emitir('jefe:muerte', { jefe: this });

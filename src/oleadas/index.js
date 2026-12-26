@@ -492,6 +492,7 @@ export function crearDirector(juego) {
   }
 
   // --- muertes y apariciones ajenas --------------------------------------------------------------------------------
+  let lentaPendiente = null;
   function procesarMuerte(z) {
     if (!z || muertosProcesados.has(z)) return;
     muertosProcesados.add(z);
@@ -503,8 +504,14 @@ export function crearDirector(juego) {
     sincronizar();
     if (sub === 'oleada' && !W.lentaHecha && W.porGenerar <= 0 && W.cola.length === 0 && W.vivos.size === 0 && !W.victoria) {
       W.lentaHecha = true;
-      juego.camaraLenta?.(0.25, 1.2);
+      lentaPendiente = [0.3, 0.6];   // se aplica en actualizar(), tras los parones de combate de este cuadro
     }
+  }
+
+  function aplicarLenta() {
+    if (!lentaPendiente) return;
+    juego.camaraLenta?.(...lentaPendiente);
+    lentaPendiente = null;
   }
 
   function alMorirJefe(jefe) {
@@ -522,7 +529,7 @@ export function crearDirector(juego) {
     W.total = Math.max(0, W.total - descartados);
     sincronizar();
     const def = JEFES[W.jefeId];
-    juego.camaraLenta?.(0.2, 2);
+    lentaPendiente = [0.2, 2];
     juego.render?.sacudir?.(0.6, 1.5);
     mensaje(`¡${def.nombre} ha caído!`, 'jefe', 4);
     if (W.jefeId === 'omega') {
@@ -796,6 +803,7 @@ export function crearDirector(juego) {
       } else juego.render?.camaraMenu?.(true);
     },
     actualizar(dt) {
+      aplicarLenta();
       dtMedio += (Math.min(juego.tiempo.dtReal || dt, 0.2) - dtMedio) * 0.05;
       if (sub === 'menu' || sub === 'fin' || sub === 'carga' || sub === 'transicion') return;
       estado.tiempoPartida += dt;

@@ -79,8 +79,10 @@ export function iniciarMuerte(sis, it, info) {
   it.tMuerte = 0; it.ttl = 15 + rnd() * 7; it.hundido = 0; it.fx[2] = 0;
   const explosivo = tipo === 'explosivo';
   const fuego = tipo === 'fuego', energia = tipo === 'energia';
-  const vuela = explosivo || fuerza > 1.15;
-  const desm = (explosivo && fuerza > 0.6) || fuerza > 1.9 || (tipo === 'perforante' && fuerza > 1.2 && rnd() < 0.5);
+  const vuela = explosivo || fuerza > 1.7;
+  const desm = (explosivo && fuerza > 0.6) || fuerza > 2.3 || (info.pesado && !fuego && !energia && rnd() < 0.6) || (tipo === 'perforante' && fuerza > 1.2 && rnd() < 0.5);
+  // variedad en las caídas sin vuelo: de espaldas según el tiro (la mayoría), desplome de rodillas o media vuelta
+  const caida = vuela ? 0 : rnd(), desplome = caida > 0.72, giro = !desplome && caida > 0.52;
   it.modoMuerte = energia ? 'energia' : fuego ? 'fuego' : 'caida';
   // varilla del cuerpo
   const b = it.varilla = nuevaVarilla();
@@ -95,11 +97,12 @@ export function iniciarMuerte(sis, it, info) {
   b.cx = b.c0x; b.cy = b.c0y; b.cz = b.c0z;
   b.ux = W[3]; b.uy = W[4]; b.uz = W[5]; const ul = Math.hypot(b.ux, b.uy, b.uz); b.ux /= ul; b.uy /= ul; b.uz /= ul;
   b.vx = it.vx * 0.5; b.vz = it.vz * 0.5;
-  const sp = vuela ? 5 + fuerza * 5 : 0.5 + fuerza * 2.2;
-  b.vx += dx * sp; b.vz += dz * sp; b.vy = vuela ? 3.5 + fuerza * 2.6 : 0.3;
-  const om = vuela ? 5 + fuerza * 5 : 1.4 + fuerza * 2.4;
+  // solo las explosiones lanzan lejos; un tiro muy fuerte tira de espaldas un par de metros
+  const sp = explosivo ? 5 + fuerza * 5 : vuela ? 2 + Math.min(2, fuerza) * 1.5 : desplome ? 0.25 : 0.5 + fuerza * 2.2;
+  b.vx += dx * sp; b.vz += dz * sp; b.vy = explosivo ? 3.5 + fuerza * 2.6 : vuela ? 2.2 : 0.3;
+  const om = explosivo ? 5 + fuerza * 5 : vuela ? 4.5 : desplome ? 0.9 : 1.4 + fuerza * 2.4;
   // eje de vuelco = Y × dir
-  b.wx = dz * om; b.wy = (rnd() - 0.5) * 2 * (vuela ? 4 : 0.8); b.wz = -dx * om;   // eje de vuelco = Y × dir = (dz, 0, -dx)
+  b.wx = dz * om; b.wy = giro ? (rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 3) : (rnd() - 0.5) * 2 * (vuela ? 4 : 0.8); b.wz = -dx * om;   // eje de vuelco = Y × dir = (dz, 0, -dx)
   b.rebote = vuela ? 0.34 : 0.2;
   // resortes de las extremidades
   it.LA = new Float32Array(NJ * 3); it.LV = new Float32Array(NJ * 3);
@@ -115,6 +118,7 @@ export function iniciarMuerte(sis, it, info) {
   L[J.TIBIA_I * 3] = rnd() * 0.5; L[J.TIBIA_D * 3] = rnd() * 0.5;
   L[J.CABEZA * 3 + 2] = (rnd() - 0.5) * 0.7; L[J.CABEZA * 3] = (rnd() - 0.5) * 0.6; L[J.MANDIBULA * 3] = 0.3 + rnd() * 0.4;
   L[J.TORSO * 3] = (rnd() - 0.5) * 0.2;
+  if (desplome) { L[J.TIBIA_I * 3] = 1.5 + rnd() * 0.4; L[J.TIBIA_D * 3] = 1.2 + rnd() * 0.5; L[J.MUSLO_I * 3] = L[J.MUSLO_D * 3] = -0.8; L[J.TORSO * 3] = 0.45; }
   // FX de la muerte
   const px = it.x, pz = it.z, py = 1.1;
   const fx = juego.fx;
@@ -165,7 +169,7 @@ function separar(sis, it, grupo, dx, dz, fuerza, explosivo) {
   const ex = bpt[0] - a[0], ey = bpt[1] - a[1], ez = bpt[2] - a[2], len = Math.hypot(ex, ey, ez) || 0.2;
   r.ux = ex / len; r.uy = ey / len; r.uz = ez / len; r.h = Math.max(0.03, len / 2 - r.r);
   r.I = r.h * r.h / 3 + r.r * r.r * 0.25 + 0.02;
-  const sp = explosivo ? 4 + fuerza * 5 : 1.5 + fuerza * 3;
+  const sp = explosivo ? 4 + fuerza * 5 : 1.5 + Math.min(1.8, fuerza) * 1.5;
   const lat = (rnd() - 0.5) * 2;
   r.vx = it.varilla.vx + dx * sp + -dz * lat * sp * 0.6 + (rnd() - 0.5) * 2; r.vz = it.varilla.vz + dz * sp + dx * lat * sp * 0.6 + (rnd() - 0.5) * 2;
   r.vy = (explosivo ? 4 : 2) + rnd() * 4 + fuerza;

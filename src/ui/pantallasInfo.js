@@ -114,13 +114,18 @@ export function crearControles(ctx, gestor) {
 export function crearOpciones(ctx, gestor) {
   const A = ctx.ajustes;
   const VOLS = [['Maestro', 0], ['Música', 1], ['Efectos', 2]];
+  const SENS = [['Sacudida de cámara', 'sacudida'], ['Ayuda de apuntado (mando)', 'asistencia']];
+  const fila = (n, attr) => `<div class="op-vol"><span>${n}</span><div class="slider" data-foco ${attr} role="slider" tabindex="-1" aria-label="${n}"><i></i><b></b></div><span class="op-v num"></span></div>`;
   const el = html(`
 <section class="pn pn-opciones" hidden>
   <header class="pn-cab">${volver()}<h2 class="titulo">Opciones</h2></header>
   <div class="op-caja panel orn">
     <div class="op-sec"><div class="rotulo">Dificultad</div><div class="op-fila">${DIFICULTADES.map((d) => `<button type="button" class="btn mini" data-foco data-dif="${d.id}"><span>${escapar(d.nombre)}</span></button>`).join('')}</div><div class="op-nota" data-nota="dif"></div></div>
     <div class="op-sec"><div class="rotulo">Calidad gráfica</div><div class="op-fila">${CALIDADES.map((c) => `<button type="button" class="btn mini" data-foco data-cal="${c.id}"><span>${escapar(c.nombre)}</span></button>`).join('')}</div></div>
-    <div class="op-sec"><div class="rotulo">Volumen</div>${VOLS.map(([n, i]) => `<div class="op-vol"><span>${n}</span><div class="slider" data-foco data-vol="${i}" role="slider" tabindex="-1"><i></i><b></b></div><span class="op-v num"></span></div>`).join('')}</div>
+    <div class="op-sec"><div class="rotulo">Volumen</div>${VOLS.map(([n, i]) => fila(n, `data-vol="${i}"`)).join('')}</div>
+    <div class="op-sec"><div class="rotulo">Sensación</div>${SENS.map(([n, k]) => fila(n, `data-sen="${k}"`)).join('')}<div class="op-fila">
+      <button type="button" class="btn mini" data-foco data-tg="paron"><span>Parón al golpear</span><b class="op-onoff"></b></button>
+      <button type="button" class="btn mini" data-foco data-tg="reducirDestellos"><span>Reducir destellos</span><b class="op-onoff"></b></button></div></div>
     <div class="op-sec"><div class="rotulo">Interfaz</div><div class="op-fila">
       <button type="button" class="btn mini" data-foco data-tg="minimapa">${icono('mapa')}<span>Minimapa</span><b class="op-onoff"></b></button>
       <button type="button" class="btn mini" data-foco data-tg="numeros">${icono('danio')}<span>Números de daño</span><b class="op-onoff"></b></button></div></div>
@@ -133,13 +138,18 @@ export function crearOpciones(ctx, gestor) {
     el.querySelectorAll('[data-dif]').forEach((b) => clase(b, 'sel', b.dataset.dif === A.dificultad));
     el.querySelectorAll('[data-cal]').forEach((b) => clase(b, 'sel', b.dataset.cal === A.calidad));
     el.querySelectorAll('[data-tg]').forEach((b) => { const on = !!A[b.dataset.tg]; clase(b, 'sel', on); texto(b.querySelector('.op-onoff'), on ? 'Sí' : 'No'); });
-    sliders.forEach((s) => { const v = A.vol[Number(s.dataset.vol)]; estilo(s.querySelector('i'), 'width', Math.round(v * 100) + '%'); texto(s.parentNode.querySelector('.op-v'), Math.round(v * 100) + ' %'); s.setAttribute('aria-valuenow', Math.round(v * 100)); });
+    sliders.forEach((s) => { const v = valor(s); estilo(s.querySelector('i'), 'width', Math.round(v * 100) + '%'); texto(s.parentNode.querySelector('.op-v'), Math.round(v * 100) + ' %'); s.setAttribute('aria-valuenow', Math.round(v * 100)); });
     texto(nota, DIFICULTADES.find((d) => d.id === A.dificultad)?.nota ?? '');
   }
   function guardar() { ctx.guardarAjustes(); ctx.aplicarAjustes(); pintar(); }
-  function fijarVol(s, v) { A.vol[Number(s.dataset.vol)] = limitar(Math.round(v * 20) / 20, 0, 1); guardar(); }
+  function valor(s) { return s.dataset.sen ? A[s.dataset.sen] : A.vol[Number(s.dataset.vol)]; }
+  function fijarVol(s, v) {
+    v = limitar(Math.round(v * 20) / 20, 0, 1);
+    if (s.dataset.sen) A[s.dataset.sen] = v; else A.vol[Number(s.dataset.vol)] = v;
+    guardar();
+  }
   sliders.forEach((s) => {
-    s.__ajustar = (d) => fijarVol(s, A.vol[Number(s.dataset.vol)] + d * 0.05);
+    s.__ajustar = (d) => fijarVol(s, valor(s) + d * 0.05);
     const desde = (ev) => { const r = s.getBoundingClientRect(); fijarVol(s, (ev.clientX - r.left) / r.width); };
     s.addEventListener('pointerdown', (ev) => { s.setPointerCapture?.(ev.pointerId); desde(ev); s.__arr = true; });
     s.addEventListener('pointermove', (ev) => { if (s.__arr) desde(ev); });

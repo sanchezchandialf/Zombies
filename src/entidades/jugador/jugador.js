@@ -286,6 +286,12 @@ export class Jugador {
     this.visual.accion?.('golpe', { dirX: info.dirX ?? 0, dirZ: info.dirZ ?? 0, duracion: 0.25 });
     this.vibrar(f, 0.18 + 0.12 * f);
     juego.render?.sacudir?.(0.12 + 0.3 * f, 0.18);
+    // parón muy corto con golpes de peso (no encadena con hordas ni pisa una cámara lenta en curso)
+    const real = juego.tiempo.real;
+    if (c >= this.vidaMax * 0.06 && juego.tiempo.escala >= 1 && real - (this._tParon ?? -9) > 0.6) {
+      this._tParon = real;
+      juego.combate?.congelar?.(0.15, 0.05);
+    }
     juego.eventos.emitir('jugador:danio', { jugador: this, cantidad: c, tipo, dirX: info.dirX ?? 0, dirZ: info.dirZ ?? 0 });
   }
 

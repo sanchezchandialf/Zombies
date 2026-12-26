@@ -60,16 +60,26 @@ export function crearTrazadoras(juego, escena) {
   const P = new Float32Array(MAXP * 3), PA = new Float32Array(MAXP), PW = new Float32Array(MAXP);
   const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
+  const nuevas = [];
   function ranura(t, ax, ay, az, bx, by, bz, c, dur, ancho, vel, largo) {
     let i = -1;
     for (let n = 0; n < SLOTS; n++) { const j = (sig + n) % SLOTS; if (!act[j]) { i = j; break; } }
     if (i < 0) i = sig;
     sig = (i + 1) % SLOTS;
+    nuevas.push(i);
     act[i] = 1; tipo[i] = t; T[i] = 0; D[i] = dur; ANCHO[i] = ancho; VEL[i] = vel; LARGO[i] = largo; semilla[i] = rng() * 100;
     A[i * 3] = ax; A[i * 3 + 1] = ay; A[i * 3 + 2] = az; B[i * 3] = bx; B[i * 3 + 1] = by; B[i * 3 + 2] = bz;
     CC[i * 3] = c[0]; CC[i * 3 + 1] = c[1]; CC[i * 3 + 2] = c[2];
     LEN[i] = Math.hypot(bx - ax, by - ay, bz - az);
     return i;
+  }
+
+  /** Dibuja ya la trazadora recién creada: sale en el mismo fotograma que el fogonazo, sin esperar a actualizar(). */
+  function adelantar(i) {
+    const cam = juego.render?.camara; if (cam) camPos.copy(cam.position);
+    T[i] = 1 / 90;
+    const n = generar(i);
+    if (n >= 2) { escribir(i, n); aPos.needsUpdate = true; aCol.needsUpdate = true; }
   }
 
   /** desde, hasta {x,y,z}; opciones { tipo, color, ancho, duracion } */
@@ -94,6 +104,8 @@ export function crearTrazadoras(juego, escena) {
       case 'laser': ranura(5, ax, ay, az, bx, by, bz, c, o.duracion ?? 0.12, o.ancho ?? 0.06, 0, 0); break;
       default: ranura(0, ax, ay, az, bx, by, bz, c, 0.1, 0.05, 300, 2); break;
     }
+    for (const i of nuevas) adelantar(i);
+    nuevas.length = 0;
   }
 
   // ───── generación de puntos por tipo (en P/PA/PW), devuelve el número de puntos ─────
