@@ -64,7 +64,7 @@ Geometría: `kit.cajaRedondeada(w,h,d,radio,seg)` (cacheada: clónala), `kit.cil
 
 ### Instancias y dispersión
 ```js
-kit.instancias(geo, material, [{ x, y, z, rot, esc: 1 | [sx,sy,sz], color }], { sombras })   // color por instancia
+kit.instancias(geo, material, [{ x, y, z, rot, esc: 1 | [sx,sy,sz], color }], { sombras, movil })   // color por instancia; movil: true si luego las mueves tú
 const pts = kit.dispersar({ area: {x0,z0,x1,z1} | {x,z,r} | {poligono}, cantidad: 12, distMin: 6, libre: 1.2,
   evitar: [{x,z,r}, {x,z,hx,hz,rot,margen}, {rect:[x0,z0,x1,z1]}], semilla: 3, fn: (p, i, rng) => … });  // → [{x,z,rot,esc,u}]
 ```

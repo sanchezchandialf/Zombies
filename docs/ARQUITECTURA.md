@@ -50,7 +50,7 @@ import { limitar, mezclar, amortiguar, dist, dist2, difAngulo, girarHacia, dirDe
 
 ### Sistemas
 Cada sistema es `crearX(juego) → objeto` con métodos opcionales `iniciar()`, `actualizar(dt)`, `posFisica(dt)`,
-`redimensionar(w,h)` y la bandera `siempre: true` (se actualiza también en pausa/menú, con `dt = 0`).
+`redimensionar(w,h)`, `muestras()` → [Object3D] (un ejemplar duradero de lo que creará durante la partida, para compilarlo en la carga) y la bandera `siempre: true` (se actualiza también en pausa/menú, con `dt = 0`).
 Orden por cuadro (`PRIORIDAD`): entrada(10) → jugadores(20) → zombis(30) → vehiculos(40) → mundo(45) → combate(50) →
 **física(60)** + `posFisica` de todos → escenarios(65) → director(70) → personajes(80) → fx(85) → audio(90) → ui(95) → render(100).
 
@@ -139,6 +139,7 @@ render.puntoEnSuelo(clientX, clientY, y=0, out?) → Vector3    // ratón → mu
 render.proyectar(pos, out?) → { x, y, visible }               // mundo → píxeles CSS
 render.luzPuntual({ x, y, z, color, intensidad, distancia }) → { pos, color, intensidad, quitar() }   // luces locales agrupadas (máx. ~12, sin sombras)
 render.calidad('baja'|'media'|'alta'|'ultra')
+render.calentar() → Promise                    // con el mapa y los jugadores creados: compila y sube a la gráfica todo lo de la era (evita tirones)
 render.camaraMenu(activo)                      // vuelo cinematográfico lento sobre el escenario para el menú
 render.camaraExterna = false                   // si es true (páginas de prueba), el render NO mueve la cámara
 ```

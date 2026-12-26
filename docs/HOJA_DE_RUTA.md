@@ -74,14 +74,14 @@ Punto de partida: el juego ya tiene mando con asistencia de apuntado, esquiva, r
 - [ ] 6.6 Accesibilidad: daltonismo, tamaño de texto, reducir sacudidas 🟢
 
 ## H7 · Rendimiento y compatibilidad
-- [ ] 7.0 Optimización sin pérdida visible. Diagnóstico hecho (`docs/OPTIMIZACION.md`; mide con `node pruebas/rendimiento.mjs`). **Cada punto espera el sí del productor**:
-  - [ ] a. Contador de FPS que se active con una tecla, para medir en un ordenador real 🟢
-  - [ ] b. Zombis con la mitad de triángulos 🟢
-  - [ ] c. Mapa troceado por zonas: no procesar lo que no se ve 🟡
-  - [ ] d. Jugador fundido en pocas piezas 🟡
-  - [ ] e. Sombras ceñidas a lo que se ve y sin piezas diminutas 🟢
-  - [ ] f. Sin tirones: compilar los efectos durante la carga 🟢
-  - [ ] g. Carga más rápida: iconos bajo demanda y texturas guardadas en el navegador 🟡
+- [ ] 7.0 Optimización sin pérdida visible. Diagnóstico hecho (`docs/OPTIMIZACION.md`; mide con `node pruebas/rendimiento.mjs`). a–g hechos el 26-12-2026 sin cambio visible; **h, i y j esperan la decisión del productor**:
+  - [x] a. Contador de FPS (tecla F8 o `?fps=1`), para medir en un ordenador real
+  - [x] b. Zombis con un tercio de los triángulos (los jefes, enteros)
+  - [x] c. Mapa troceado por zonas: no procesar lo que no se ve
+  - [x] d. Jugador fundido: de unas 104 mallas a 24 de media
+  - [x] e. Sombras ceñidas a lo que se ve
+  - [x] f. Sin tirones: compilar los efectos durante la carga
+  - [x] g. Carga más rápida: iconos dibujados 9 veces más rápido y texturas generadas en segundo plano (guardarlas en el navegador se descartó: ~130 MB por era)
   - [ ] h. Menos memoria: soltar las copias de texturas ya subidas 🟡
   - [ ] i. Calidad automática en equipos lentos (resolución dinámica) y que «baja/media» reduzcan texturas de verdad 🟡
   - [ ] j. Decidir: hoy un equipo lento recibe menos zombis a la vez 🟢 decisión
