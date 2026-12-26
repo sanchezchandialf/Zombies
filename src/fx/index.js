@@ -21,7 +21,8 @@ const NOMBRES = ['fogonazo', 'humo', 'sangre', 'sangre_grande', 'chispas', 'asti
 
 export function crearFx(juego) {
   let motor = null, calcos = null, escombros = null, trazadoras = null, efectos = null;
-  const ctx = { juego, factor: FACTOR_CALIDAD[juego.opciones?.calidad] ?? 1, destello: (...a) => destello(...a) };
+  let factorFijo = null;     // fx.factor = n lo fija a mano; si no, sigue a la calidad gráfica en uso
+  const ctx = { juego, get factor() { return factorFijo ?? FACTOR_CALIDAD[juego.opciones?.calidad] ?? 1; }, destello: (...a) => destello(...a) };
   const emisores = [];
   const flashes = [];
   const luzPropia = [];     // reserva propia si el render no ofrece luzPuntual
@@ -316,7 +317,7 @@ export function crearFx(juego) {
     resplandor(r, g, b) { motor?.resplandor(r, g, b); },
     liberar() { for (const o of offsEv) o?.(); liberarTodo(); liberarAtlas(); },
     get factor() { return ctx.factor; },
-    set factor(v) { ctx.factor = v; },
+    set factor(v) { factorFijo = v; },
     nombres: NOMBRES,
     get motor() { return motor; }, get calcosSistema() { return calcos; },
     /** Diagnóstico: cuántas partículas/calcos/trozos/trazadoras hay vivos. */

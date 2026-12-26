@@ -35,6 +35,7 @@ export function crearUI(juego) {
   // `?sinui=1`: nada en pantalla (capturas limpias). Se conserva la API para que nadie falle al llamarla.
   if (juego.opciones?.sinui) return { siempre: true, mensaje() {}, actualizar() {}, abrir() {}, cerrar() {}, destruir() {} };
 
+  const calidadUrl = juego.opciones?.calidad;   // ?calidad=… manda sobre lo guardado (el render escribe luego ahí el nivel en uso)
   inyectarCss();
   const raiz = el('div', 'ez');
   raiz.setAttribute('role', 'presentation');
@@ -56,7 +57,7 @@ export function crearUI(juego) {
     emitir(nombre, datos = {}) { juego.eventos.emitir(nombre, datos); },
     guardarAjustes() { guardado.escribir('ajustes', ajustes); },
     aplicarAjustes() {
-      if (ajustes.calidad && !juego.opciones?.calidad) { try { juego.render?.calidad?.(ajustes.calidad); } catch (e) { console.error('[ui] calidad', e); } }
+      if (!calidadUrl) { try { juego.render?.calidad?.(ajustes.calidad ?? 'auto'); } catch (e) { console.error('[ui] calidad', e); } }
       try { juego.audio?.volumen?.(ajustes.vol[0], ajustes.vol[1], ajustes.vol[2]); } catch (e) { console.error('[ui] volumen', e); }
       // Sensación (2.6): sacudida, asistencia de apuntado con mando, parón y destellos
       const n01 = (v, def) => (Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : def);

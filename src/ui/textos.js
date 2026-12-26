@@ -54,6 +54,7 @@ export const DIFICULTADES = [
   { id: 'pesadilla', nombre: 'Apocalipsis', nota: 'Hordas inmensas y ningún respiro. Solo para locos.' },
 ];
 export const CALIDADES = [
+  { id: 'auto', nombre: 'Automática', nota: 'Empieza en Alta y se adapta a tu equipo para que el juego vaya fluido.' },
   { id: 'baja', nombre: 'Baja' }, { id: 'media', nombre: 'Media' }, { id: 'alta', nombre: 'Alta' }, { id: 'ultra', nombre: 'Ultra' },
 ];
 

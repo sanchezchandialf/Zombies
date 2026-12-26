@@ -47,7 +47,8 @@ export function crearMedidor(juego) {
       `FPS ${(1000 / media).toFixed(0)}   peores ${(1000 / peor).toFixed(0)}   (${Math.round((cuadros[n - 1].t - cuadros[0].t) / 1000)} s)\n` +
       `CPU ${cpu.toFixed(1)} ms   zombis ${juego.zombis.length}   día ${juego.estado.dia}\n` +
       `dibujos ${I?.calls ?? 0}   triángulos ${((I?.triangles ?? 0) / 1e6).toFixed(2)} M\n` +
-      `calidad ${juego.render?.calidadActual ?? '—'}   ${l?.width}×${l?.height}\n${gpu}`;
+      `calidad ${juego.render?.calidadActual ?? '—'}${juego.render?.calidadElegida === 'auto' ? ' (automática)' : ''}   ${l?.width}×${l?.height}` +
+      `   resolución ${Math.round((juego.render?.escalaResolucion ?? 1) * 100)} %\n${gpu}`;
   }
   const alternar = () => (panel ? apagar() : encender());
   addEventListener('keydown', (e) => { if (e.code === 'F8' && !e.repeat) { e.preventDefault(); alternar(); } });

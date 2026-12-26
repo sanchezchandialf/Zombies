@@ -121,7 +121,7 @@ export function crearOpciones(ctx, gestor) {
   <header class="pn-cab">${volver()}<h2 class="titulo">Opciones</h2></header>
   <div class="op-caja panel orn">
     <div class="op-sec"><div class="rotulo">Dificultad</div><div class="op-fila">${DIFICULTADES.map((d) => `<button type="button" class="btn mini" data-foco data-dif="${d.id}"><span>${escapar(d.nombre)}</span></button>`).join('')}</div><div class="op-nota" data-nota="dif"></div></div>
-    <div class="op-sec"><div class="rotulo">Calidad gráfica</div><div class="op-fila">${CALIDADES.map((c) => `<button type="button" class="btn mini" data-foco data-cal="${c.id}"><span>${escapar(c.nombre)}</span></button>`).join('')}</div></div>
+    <div class="op-sec"><div class="rotulo">Calidad gráfica</div><div class="op-fila">${CALIDADES.map((c) => `<button type="button" class="btn mini" data-foco data-cal="${c.id}"><span>${escapar(c.nombre)}</span></button>`).join('')}</div><div class="op-nota" data-nota="cal"></div></div>
     <div class="op-sec"><div class="rotulo">Volumen</div>${VOLS.map(([n, i]) => fila(n, `data-vol="${i}"`)).join('')}</div>
     <div class="op-sec"><div class="rotulo">Sensación</div>${SENS.map(([n, k]) => fila(n, `data-sen="${k}"`)).join('')}<div class="op-fila">
       <button type="button" class="btn mini" data-foco data-tg="paron"><span>Parón al golpear</span><b class="op-onoff"></b></button>
@@ -133,12 +133,13 @@ export function crearOpciones(ctx, gestor) {
   ${PIE_AYUDA}
 </section>`);
   const sliders = Array.from(el.querySelectorAll('.slider'));
-  const nota = el.querySelector('[data-nota="dif"]');
+  const nota = el.querySelector('[data-nota="dif"]'), notaCal = el.querySelector('[data-nota="cal"]');
   function pintar() {
     el.querySelectorAll('[data-dif]').forEach((b) => clase(b, 'sel', b.dataset.dif === A.dificultad));
-    el.querySelectorAll('[data-cal]').forEach((b) => clase(b, 'sel', b.dataset.cal === A.calidad));
+    el.querySelectorAll('[data-cal]').forEach((b) => clase(b, 'sel', b.dataset.cal === (A.calidad ?? 'auto')));
     el.querySelectorAll('[data-tg]').forEach((b) => { const on = !!A[b.dataset.tg]; clase(b, 'sel', on); texto(b.querySelector('.op-onoff'), on ? 'Sí' : 'No'); });
     sliders.forEach((s) => { const v = valor(s); estilo(s.querySelector('i'), 'width', Math.round(v * 100) + '%'); texto(s.parentNode.querySelector('.op-v'), Math.round(v * 100) + ' %'); s.setAttribute('aria-valuenow', Math.round(v * 100)); });
+    texto(notaCal, CALIDADES.find((c) => c.id === (A.calidad ?? 'auto'))?.nota ?? 'Calidad fija: no se adapta aunque el juego vaya lento.');
     texto(nota, DIFICULTADES.find((d) => d.id === A.dificultad)?.nota ?? '');
   }
   function guardar() { ctx.guardarAjustes(); ctx.aplicarAjustes(); pintar(); }

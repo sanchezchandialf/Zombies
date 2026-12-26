@@ -10,14 +10,19 @@ import { crearClima } from './clima.js';
 import { crearCamaraJuego } from './camara.js';
 import { crearPostproceso } from './postproceso.js';
 import { calentar } from './calentar.js';
+import { crearAutoCalidad } from './autocalidad.js';
+import { materiales } from './materiales/index.js';
 import { prepararRecorte, actualizarRecorte, RECORTE } from './recorte.js';
 
+// tex: tamaño máximo de las texturas ('alta' = el de cada material, 'media' ≤ 512, 'baja' ≤ 256) · aniso: filtrado en oblicuo
 const CALIDADES = {
-  baja:  { pr: 1,    sombra: 1024, ao: false, aoN: 8,  bloom: 3, msaa: 0, fxaa: true,  puntuales: 4,  clima: 0.4 },
-  media: { pr: 1.25, sombra: 2048, ao: true,  aoN: 8,  bloom: 4, msaa: 0, fxaa: true,  puntuales: 8,  clima: 0.7 },
-  alta:  { pr: 1.5,  sombra: 2048, ao: true,  aoN: 12, bloom: 5, msaa: 4, fxaa: false, puntuales: 12, clima: 1 },
-  ultra: { pr: 2,    sombra: 4096, ao: true,  aoN: 16, bloom: 5, msaa: 4, fxaa: false, puntuales: 12, clima: 1 },
+  baja:  { tex: 'baja', aniso: 2, pr: 1,    sombra: 1024, ao: false, aoN: 8,  bloom: 3, msaa: 0, fxaa: true,  puntuales: 4,  clima: 0.4 },
+  media: { tex: 'media', aniso: 4, pr: 1.25, sombra: 2048, ao: true,  aoN: 8,  bloom: 4, msaa: 0, fxaa: true,  puntuales: 8,  clima: 0.7 },
+  alta:  { tex: 'alta', aniso: 8, pr: 1.5,  sombra: 2048, ao: true,  aoN: 12, bloom: 5, msaa: 4, fxaa: false, puntuales: 12, clima: 1 },
+  ultra: { tex: 'alta', aniso: 8, pr: 2,    sombra: 4096, ao: true,  aoN: 16, bloom: 5, msaa: 4, fxaa: false, puntuales: 12, clima: 1 },
 };
+
+const NIVELES = Object.keys(CALIDADES), CLAVE_AUTO = 'eraz.autocalidad.v1';
 
 const BLANCO = new THREE.Color(1, 1, 1);
 const mod1 = (x) => ((x % 1) + 1) % 1;
@@ -65,6 +70,13 @@ export function crearRender(juego) {
   let relampagoCola = 0;
   const flashPantalla = { v: 0, dur: 0.3, t: 0, color: new THREE.Color(1, 1, 1) };
   let calidadNivel = 'alta', cfg = CALIDADES.alta;
+  let elegida = null;            // lo que pidió el jugador: 'auto' o un nivel fijo
+  let escalaRes = 1, tCuadro = 0, nivelPendiente = null, lucesPendientes = false, listo = false;
+  const auto = crearAutoCalidad({
+    aplicar(e) { escalaRes = e; if (listo) { ajustarBufer(); recordarAuto(); } },
+    pedirNivelMenor() { const n = NIVELES.indexOf(calidadNivel); if (n > 0) nivelPendiente = NIVELES[n - 1]; },
+  });
+  const recordarAuto = () => { try { localStorage.setItem(CLAVE_AUTO, JSON.stringify({ nivel: calidadNivel, i: auto.indice })); } catch { /* sin almacenamiento */ } };
   let cssW = juego.contenedor.clientWidth || innerWidth, cssH = juego.contenedor.clientHeight || innerHeight;
   let hecho = false;
   let seguidos = [];
@@ -82,17 +94,49 @@ export function crearRender(juego) {
     sombras: act.sombras, luces: act.luces, tiempo: 0, trans: 0, transColor, flash: 0, flashColor: flashPantalla.color,
   };
 
-  function aplicarCalidad(nivel) {
-    if (!CALIDADES[nivel]) nivel = 'alta';
+  /** Nivel elegido en Opciones o por URL: 'auto' (el juego se adapta al equipo) o uno fijo. */
+  function elegirCalidad(q) {
+    if (q !== 'auto' && !CALIDADES[q]) q = 'auto';
+    if (q === elegida) return;
+    const cambio = elegida !== null; elegida = q; nivelPendiente = null;
+    let nivel = q, i = 0;
+    if (q === 'auto') {
+      nivel = 'alta';
+      try { const g = JSON.parse(localStorage.getItem(CLAVE_AUTO) || 'null'); if (NIVELES.indexOf(g?.nivel) >= 0) { nivel = g.nivel; i = g.i | 0; } } catch { /* sin almacenamiento */ }
+      // la última vez iba sobrado en un nivel rebajado: se vuelve a intentar uno más
+      if (i === 0 && nivel !== 'alta') nivel = NIVELES[Math.min(NIVELES.indexOf(nivel) + 1, NIVELES.indexOf('alta'))];
+    }
+    auto.reiniciar(i);
+    aplicarCalidad(nivel, { rehacer: cambio });
+  }
+  /** `luces: false` deja las luces para la próxima carga: cambiar su número recompila todos los materiales. */
+  function aplicarCalidad(nivel, { luces: conLuces = true, rehacer = false } = {}) {
     calidadNivel = nivel; cfg = CALIDADES[nivel];
+    materiales.configurar({ calidad: cfg.tex, anisotropia: cfg.aniso }, rehacer);
     if (juego.opciones) juego.opciones.calidad = nivel;
     const msaa = Math.min(cfg.msaa, renderer.capabilities.maxSamples || 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.pr));
     luces.tamanoSombra(cfg.sombra);
-    luces.puntualesActivas(cfg.puntuales);
+    if (conLuces) luces.puntualesActivas(cfg.puntuales);
+    lucesPendientes = !conLuces;
     clima.escala(cfg.clima);
     post.configurar({ samples: msaa, ao: cfg.ao, aoMuestras: cfg.aoN, bloomNiveles: cfg.bloom, fxaa: cfg.fxaa });
     api.redimensionar(cssW, cssH);
+    listo = true;
+    if (elegida === 'auto') recordarAuto();
+  }
+  /** Tamaño interno de la escena. El lienzo se queda a su tamaño: la última pasada la amplía. */
+  function ajustarBufer() {
+    const b = renderer.getDrawingBufferSize(_buf);
+    post.redimensionar(b.x * escalaRes, b.y * escalaRes);
+  }
+  const _buf = new THREE.Vector2();
+  function vigilarRitmo() {
+    const t = performance.now(), ms = t - tCuadro; tCuadro = t;
+    if (elegida !== 'auto') return;
+    if (juego.estado?.fase === 'jugando' && !juego.estado.pausado && !trans && !document.hidden) auto.cuadro(ms); else auto.pausa();
+    // el cambio de nivel espera a que no haya acción
+    if (nivelPendiente && juego.estado?.fase === 'intermedio') { const n = nivelPendiente; nivelPendiente = null; auto.reiniciar(2); aplicarCalidad(n, { luces: false }); }
   }
 
   function climaDeseado() {
@@ -124,13 +168,15 @@ export function crearRender(juego) {
 
   const api = {
     siempre: true, escena, camara, renderer, camaraExterna: false,
-    sol: luces.sol, hemisferica: luces.hemi, ambienteActual, cielo, luces, clima, postproceso: post,
+    sol: luces.sol, hemisferica: luces.hemi, ambienteActual, cielo, luces, clima, postproceso: post, materiales,
     get hora() { return hora; },
-    get calidadActual() { return calidadNivel; },
+    /** Nivel en uso · lo elegido ('auto' o un nivel) · fracción de la resolución a la que se dibuja la escena. */
+    get calidadActual() { return calidadNivel; }, get calidadElegida() { return elegida; }, get escalaResolucion() { return escalaRes; },
 
     iniciar() {
       cssW = juego.contenedor.clientWidth || innerWidth; cssH = juego.contenedor.clientHeight || innerHeight;
-      aplicarCalidad(juego.opciones?.calidad ?? 'alta');
+      if (elegida === null) elegirCalidad(juego.opciones?.calidad ?? 'auto');
+      else api.redimensionar(cssW, cssH);
       if (juego.opciones?.hora !== undefined) { horaObj = hora = mod1(Number(juego.opciones.hora)); }
       if (juego.opciones?.era !== undefined) { eraObj = ambienteActual.eraIdx = Number(juego.opciones.era); }
       copiar = true;
@@ -140,8 +186,7 @@ export function crearRender(juego) {
       cssW = Math.max(2, w | 0); cssH = Math.max(2, h | 0);
       renderer.setSize(cssW, cssH, false);
       camara.aspect = cssW / cssH; camara.updateProjectionMatrix();
-      const b = renderer.getDrawingBufferSize(new THREE.Vector2());
-      post.redimensionar(b.x, b.y);
+      ajustarBufer();
     },
 
     /** Atmósfera completa de la era: cielo, niebla, luces, gradación y clima. opciones: { inmediato, clima: 'auto'|false|tipo, intensidadClima, hora } */
@@ -198,10 +243,16 @@ export function crearRender(juego) {
     /** Luz local sin sombra. `intensidad` en candelas (PointLight, caída cuadrática): farol ≈ 8–20, explosión ≈ 150–400. */
     luzPuntual(o) { return luces.luzPuntual(o); },
 
-    calidad(nivel) { aplicarCalidad(nivel); },
+    /** 'auto' | 'baja' | 'media' | 'alta' | 'ultra'. En plena partida vuelve a preparar la gráfica, para que el cambio no deje tirones después. */
+    calidad(nivel) {
+      const antes = calidadNivel; elegirCalidad(nivel);
+      if (calidadNivel !== antes && juego._andando && juego.escenarios?.actual && juego.jugadores?.length) api.calentar();
+    },
 
     /** Prepara la gráfica para toda la era (programas, texturas, geometrías). Llamar con el mapa y los jugadores ya creados. */
     async calentar() {
+      if (nivelPendiente) { const n = nivelPendiente; nivelPendiente = null; auto.reiniciar(2); aplicarCalidad(n); }
+      else if (lucesPendientes) { luces.puntualesActivas(cfg.puntuales); lucesPendientes = false; }
       // hace falta que haya pasado un cuadro con el ambiente nuevo: el entorno y las luces forman parte de los programas
       await new Promise((r) => { const t = setTimeout(r, 400); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
       try { await calentar(juego, post, escena, camara); } catch (e) { console.error('[render] calentar', e); }
@@ -228,6 +279,7 @@ export function crearRender(juego) {
     luzAccion, luzAccionFactor: 1,
 
     actualizar() {
+      vigilarRitmo();
       const dtR = Math.min(juego.tiempo?.dtReal ?? 0.016, 0.1);
       const tReal = juego.tiempo?.real ?? 0;
 
